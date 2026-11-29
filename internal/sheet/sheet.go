@@ -1,4 +1,4 @@
-package main
+package sheet
 
 import (
 	"bufio"
@@ -17,15 +17,17 @@ import (
 	"time"
 
 	"github.com/chromedp/chromedp"
+	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/selector"
 )
 
-func sheetInteractive(cfg Config) {
+func SheetInteractive(cfg config.Config) {
 	if _, err := exec.LookPath("magick"); err != nil {
 		log.Println("magick (ImageMagick) not found")
 		return
 	}
 
-	targetMode := fzfSelect(`all      : すべて
+	targetMode := selector.FzfSelect(`all      : すべて
 one      : ひとつ
 multi    : えらぶ
 quit     : キャンセル`, []string{
@@ -43,14 +45,14 @@ quit     : キャンセル`, []string{
 	var sketches []string
 	switch {
 	case strings.HasPrefix(targetMode, "one"):
-		path := selectFile(cfg.SketchDir)
+		path := selector.SelectFile(cfg.SketchDir)
 		if path == "" {
 			return
 		}
 		sketches = []string{path}
 
 	case strings.HasPrefix(targetMode, "multi"):
-		sketches = selectFiles(cfg.SketchDir)
+		sketches = selector.SelectFiles(cfg.SketchDir)
 		if len(sketches) == 0 {
 			return
 		}
@@ -166,7 +168,7 @@ quit     : キャンセル`, []string{
 		log.Printf("montage error: %v", err)
 		return
 	}
-	log.Printf("終わり: %s", displayPath(out))
+	log.Printf("終わり: %s", config.DisplayPath(out))
 }
 
 func listSketches(sketchDir string) []string {
@@ -400,7 +402,7 @@ func extractSpacing(geometry string) (x, y string) {
 	return
 }
 
-func captureSketchFrames(cfg Config, sketchPath string, frames []int, outDir string, pixelDensity float64) ([]string, error) {
+func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, outDir string, pixelDensity float64) ([]string, error) {
 	if len(frames) > 0 {
 		fmt.Printf("\r1/%d", len(frames))
 		os.Stdout.Sync()
@@ -467,7 +469,7 @@ func captureSketchFrames(cfg Config, sketchPath string, frames []int, outDir str
 	}
 
 	chrome := rec.Browser.Path
-	if !fileExists(chrome) {
+	if !config.FileExists(chrome) {
 		return nil, fmt.Errorf("chrome not found: %s", chrome)
 	}
 
@@ -667,12 +669,6 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 			labelDisplay = "off"
 		}
 
-		// infoLines := []string{
-		// 	fmt.Sprintf("target → %d sketches × %d frames = %d images", sketchCount, len(frames), total),
-		// 	fmt.Sprintf("frames → %s", framesPreview),
-		// 	fmt.Sprintf("layout → %s", layout),
-		// 	"",
-		// }
 		infoLines := []string{
 			fmt.Sprintf("total  → %d", total),
 			fmt.Sprintf("frames → %d (%s)", len(frames), framesPreview),
@@ -695,7 +691,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 
 		input := strings.Join(append(infoLines, menuLines...), "\n")
 
-		selected := fzfSelect(input, []string{
+		selected := selector.FzfSelect(input, []string{
 			"--prompt", "sheet> ",
 			"--layout", "reverse",
 			"--style", "minimal",
@@ -719,7 +715,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 
 		switch key {
 		case "frames":
-			if v := prompt(fmt.Sprintf("frames (current: %s): ", opts.frames)); v != "" {
+			if v := selector.Prompt(fmt.Sprintf("frames (current: %s): ", opts.frames)); v != "" {
 				if isValidFrames(v) {
 					opts.frames = v
 				} else {
@@ -727,7 +723,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 				}
 			}
 		case "pixelDensity":
-			if v := prompt(fmt.Sprintf("pixelDensity (current: %g): ", opts.pixelDensity)); v != "" {
+			if v := selector.Prompt(fmt.Sprintf("pixelDensity (current: %g): ", opts.pixelDensity)); v != "" {
 				f, err := strconv.ParseFloat(v, 64)
 				if err != nil || f <= 0 || f > 4 {
 					fmt.Println("pixelDensity must be > 0 and <= 4")
@@ -736,7 +732,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 				}
 			}
 		case "geometry":
-			if v := prompt(fmt.Sprintf("geometry (current: %s): ", opts.geometry)); v != "" {
+			if v := selector.Prompt(fmt.Sprintf("geometry (current: %s): ", opts.geometry)); v != "" {
 				if isValidGeometry(v) {
 					opts.geometry = v
 				} else {
@@ -744,7 +740,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 				}
 			}
 		case "columns":
-			if v := prompt("columns: "); v != "" {
+			if v := selector.Prompt("columns: "); v != "" {
 				clean := strings.TrimSuffix(strings.TrimSpace(v), "x")
 				if n, err := strconv.Atoi(clean); err == nil && n > 0 {
 					opts.columns = clean
@@ -755,7 +751,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 		case "label":
 			opts.showLabel = !opts.showLabel
 		case "background":
-			if v := prompt("background (e.g. white, #111, gray): "); v != "" {
+			if v := selector.Prompt("background (e.g. white, #111, gray): "); v != "" {
 				if isValidColor(v) {
 					opts.background = v
 				} else {
@@ -763,7 +759,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 				}
 			}
 		case "fill":
-			if v := prompt("fill (label color, e.g. black, #eee): "); v != "" {
+			if v := selector.Prompt("fill (label color, e.g. black, #eee): "); v != "" {
 				if isValidColor(v) {
 					opts.fill = v
 				} else {

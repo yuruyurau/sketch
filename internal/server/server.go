@@ -1,4 +1,4 @@
-package main
+package server
 
 import (
 	"flag"
@@ -18,9 +18,10 @@ import (
 	"time"
 
 	"github.com/fsnotify/fsnotify"
+	"github.com/yuruyurau/sketch/internal/config"
 )
 
-func runServer(cfg Config) {
+func RunServer(cfg config.Config, noOpen bool) {
 	targets := flag.Args()
 	if len(targets) == 0 {
 		targets = []string{"."}
@@ -46,7 +47,7 @@ func runServer(cfg Config) {
 	log.Printf("p5: %s (source=%s)", cfg.P5Version, cfg.P5Source)
 	log.Println("press q or Ctrl+C to quit")
 
-	if cfg.Server.OpenBrowser && !*noOpenFlag {
+	if cfg.Server.OpenBrowser && !noOpen {
 		if err := openBrowser(url, cfg.Server.Browser.Path, cfg.Server.Browser.Args); err != nil {
 			log.Printf("failed to open browser: %v", err)
 		}
@@ -69,7 +70,7 @@ func runServer(cfg Config) {
 }
 
 type Server struct {
-	cfg         Config
+	cfg         config.Config
 	targets     []string
 	clients     sync.Map
 	http        *http.Server
@@ -78,7 +79,7 @@ type Server struct {
 	p5URL       string
 }
 
-func NewServer(cfg Config, targets []string) *Server {
+func NewServer(cfg config.Config, targets []string) *Server {
 	root := targets[0]
 	if info, err := os.Stat(root); err != nil || !info.IsDir() {
 		root = filepath.Dir(root)
@@ -377,7 +378,7 @@ func openBrowser(rawURL, path string, args []string) error {
 	}
 
 	var cmd *exec.Cmd
-	if path != "" && fileExists(path) {
+	if path != "" && config.FileExists(path) {
 		fullArgs := make([]string, 0, len(args)+1)
 		fullArgs = append(fullArgs, args...)
 		fullArgs = append(fullArgs, rawURL)

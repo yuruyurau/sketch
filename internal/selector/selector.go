@@ -1,0 +1,169 @@
+package selector
+
+import (
+	"bufio"
+	"fmt"
+	"io"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"strings"
+)
+
+func Prompt(msg string) string {
+	fmt.Print(msg)
+	scanner := bufio.NewScanner(os.Stdin)
+	scanner.Scan()
+	return strings.TrimSpace(scanner.Text())
+}
+
+func FzfSelect(input string, extraArgs []string, dir string) string {
+	cmd := exec.Command("fzf", extraArgs...)
+	if dir != "" {
+		cmd.Dir = dir
+	}
+	cmd.Stdin = strings.NewReader(input)
+	cmd.Stderr = os.Stderr
+
+	stdout, err := cmd.StdoutPipe()
+	if err != nil {
+		return ""
+	}
+
+	if err := cmd.Start(); err != nil {
+		return ""
+	}
+
+	out, err := io.ReadAll(stdout)
+	cmd.Wait()
+	if err != nil {
+		return ""
+	}
+	return strings.TrimSpace(string(out))
+}
+
+func SelectFile(sketchDir string) string {
+	args := []string{
+		"--type", "f",
+		"--extension", "js",
+		"--hidden",
+		"--follow",
+		"--exclude", ".git",
+		"--no-require-git",
+	}
+	args = append(args, ".")
+	fd := exec.Command("fd", args...)
+	fd.Dir = sketchDir
+	out, err := fd.Output()
+	if err != nil {
+		return ""
+	}
+	selected := FzfSelect(string(out), []string{
+		"--layout", "reverse",
+		"--style", "minimal",
+		"--margin", "4,7",
+		"--preview", "bat --style=plain --color=always --wrap=never {}",
+		"--preview-window", "hidden,border,right,60%",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort",
+		"--cycle",
+	}, sketchDir)
+	if selected == "" {
+		return ""
+	}
+	return filepath.Join(sketchDir, selected)
+}
+
+func SelectFiles(sketchDir string) []string {
+	args := []string{
+		"--type", "f",
+		"--extension", "js",
+		"--hidden",
+		"--follow",
+		"--exclude", ".git",
+		"--exclude", ".ignore",
+		"--no-require-git",
+		".",
+	}
+	fd := exec.Command("fd", args...)
+	fd.Dir = sketchDir
+	out, err := fd.Output()
+	if err != nil {
+		return nil
+	}
+
+	selected := FzfSelect(string(out), []string{
+		"--multi",
+		"--layout", "reverse",
+		"--style", "minimal",
+		"--margin", "4,7",
+		"--preview", "bat --style=plain --color=always --wrap=never {}",
+		"--preview-window", "hidden,border,right,60%",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
+		"--cycle",
+		"--prompt", "select (Tab/Shift-Tab)> ",
+	}, sketchDir)
+
+	if selected == "" {
+		return nil
+	}
+
+	var paths []string
+	for _, line := range strings.Split(selected, "\n") {
+		line = strings.TrimSpace(line)
+		if line != "" {
+			paths = append(paths, filepath.Join(sketchDir, line))
+		}
+	}
+	return paths
+}
+
+func SelectByContent(sketchDir string, exact bool) (string, string) {
+	args := []string{
+		"--line-number",
+		"--no-heading",
+		"--color=never",
+		"--smart-case",
+		"--hidden",
+		"--follow",
+		"--no-require-git",
+		"--glob", "!.git/**",
+		"--glob", "!.ignore",
+		"--glob", "!**/.ignore",
+		"", // 全行を出す
+		".",
+	}
+
+	rg := exec.Command("rg", args...)
+	rg.Dir = sketchDir
+	out, err := rg.Output()
+	if err != nil {
+		return "", ""
+	}
+
+	fzfArgs := []string{
+		"--delimiter", ":",
+		"--nth", "3..",
+		"--style", "minimal",
+		"--layout", "reverse",
+		"--margin", "4,7",
+		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} {1}",
+		"--preview-window", "hidden,border,right,60%,+{2}+3/3",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort",
+		"--cycle",
+	}
+
+	if exact {
+		fzfArgs = append(fzfArgs, "--exact")
+	}
+
+	selected := FzfSelect(string(out), fzfArgs, sketchDir)
+
+	if selected == "" {
+		return "", ""
+	}
+	parts := strings.SplitN(selected, ":", 3)
+	if len(parts) < 2 {
+		return "", ""
+	}
+	return filepath.Join(sketchDir, parts[0]), parts[1]
+}
