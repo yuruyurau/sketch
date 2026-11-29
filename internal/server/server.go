@@ -293,10 +293,6 @@ canvas {
   object-fit: contain;
 }
 </style>
-<script>
-Object.defineProperty(navigator, 'language', { get: () => 'en' });
-Object.defineProperty(navigator, 'languages', { get: () => ['en'] });
-</script>
 <script src="%s"></script>
 %s
 </head>

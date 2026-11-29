@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -201,18 +202,38 @@ instance : インスタンスモード (.mod.js)`, []string{
 }
 
 func RunBuildInteractive(cfg config.Config, jsPath string) {
-	options := `separate : 分離版（index.html + bundle.js）
-single   : 単一ファイル版（index.html のみ）
-quit     : キャンセル`
+	p5Info := resolveP5Display(cfg)
 
-	selected := selector.FzfSelect(options, []string{
-		"--prompt", "ビルド形式> ",
+	infoLines := []string{
+		"Note:",
+		"  assets (images, videos, fonts…) not copied.",
+		"  Please copy them manually, keeping structure.",
+		"",
+		"p5: " + p5Info,
+		"",
+	}
+
+	menuLines := []string{
+		"split      : HTML + JS (external p5)",
+		"single     : Single HTML (external p5)",
+		"inlined-p5 : HTML + JS (inlined p5)",
+		"standalone : Standalone HTML (all inlined)",
+		"quit       : キャンセル",
+	}
+
+	input := strings.Join(append(infoLines, menuLines...), "\n")
+
+	selected := selector.FzfSelect(input, []string{
+		"--prompt", "ビルド> ",
 		"--layout", "reverse",
 		"--style", "minimal",
-		"--margin", "3,7",
-		"--height", "15",
+		"--margin", "1,7",
+		"--height", "18",
 		"--border",
+		"--header-lines", strconv.Itoa(len(infoLines)),
+		"--color", "header:-1",
 	}, "")
+
 	if selected == "" {
 		return
 	}
@@ -222,7 +243,8 @@ quit     : キャンセル`
 		return
 	}
 
-	single := key == "single"
+	single := key == "single" || key == "standalone"
+	inlineP5 := key == "inlined-p5" || key == "standalone"
 
 	defaultOut := filepath.Join(cfg.SketchDir, "dist")
 	defaultOutDisplay := config.DisplayPath(defaultOut)
@@ -238,10 +260,65 @@ quit     : キャンセル`
 	if single {
 		args = append(args, "--single")
 	}
+	if inlineP5 {
+		args = append(args, "--inline-p5")
+	}
 	args = append(args, "--outdir", outdir)
 	args = append(args, jsPath)
 
 	build.RunBuild(cfg, args)
+}
+
+func resolveP5Display(cfg config.Config) string {
+	source := strings.ToLower(strings.TrimSpace(cfg.P5Source))
+	if source == "" {
+		source = "auto"
+	}
+
+	version := strings.TrimSpace(cfg.P5Version)
+	verLabel := "unset"
+	if version != "" {
+		verLabel = "v" + version
+	}
+
+	cdn := fmt.Sprintf("https://cdn.jsdelivr.net/npm/p5@%s/lib/p5.min.js", cfg.P5Version)
+	localPath := config.ExpandPath(cfg.P5LocalPath)
+	useLocal := localPath != "" && config.FileExists(localPath)
+
+	cdnOK := false
+	if source == "auto" || source == "cdn" {
+		client := &http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Head(cdn)
+		if err == nil && resp != nil && resp.StatusCode == 200 {
+			cdnOK = true
+		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+	}
+
+	switch source {
+	case "local":
+		if useLocal {
+			return "local"
+		}
+		return "local not found"
+	case "cdn":
+		if cdnOK {
+			return fmt.Sprintf("cdn %s", verLabel)
+		}
+		return fmt.Sprintf("cdn %s unreachable", verLabel)
+	case "auto":
+		if cdnOK {
+			return fmt.Sprintf("cdn %s", verLabel)
+		}
+		if useLocal {
+			return "local (CDN unreachable)"
+		}
+		return "unavailable"
+	default:
+		return fmt.Sprintf("cdn %s", verLabel)
+	}
 }
 
 func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (*config.RecordConfig, string, string) {

@@ -54,7 +54,7 @@
 
 ## record
 
-スケッチを1つ以上選択（fzf multi-select）し、順番に録画する。
+スケッチを1つ以上選択（fzf multi-select）し、順番に録画します。
 
 - 開始前に fps / total / start / codec / crf / pixelDensity / timeout / maxFail / p5Version / p5Source などを変更可能
 - 出力先は config の `outDir`
@@ -86,31 +86,45 @@
 
 ## build
 
-スケッチを静的 HTML にバンドルする。
+スケッチを静的 HTML にバンドルします。
 
-- PATH に [Bun](https://bun.sh) が必要
-- 出力: `index.html` + `bundle.js`（`--single` の場合は単一の `index.html`）
-- config の `p5Source` / `p5LocalPath` に従う
-- 通常の `.js` → IIFE、`.mod.js` → ESM（相対 import は自動解決）
+- **Instance モード (`.mod.js`)**: PATH に [Bun](https://bun.sh) が必要です（バンドル + minify）。相対 import は自動で解決されます。
+- **Global モード (`.js`)**: Bun は不要です。`setup`/`draw` の名前とグローバルスコープを保つため、そのままコピーします。
+  - `loadScript("utils.js")` のような動的読み込みは**自動解決されません**。追加のスクリプトやアセットは手動でコピーしてください。
+- **アセット**（画像・動画・フォントなど）は**コピーされません**。ディレクトリ構造を保ったまま手動でコピーしてください。
+- 出力:
+  - デフォルト: `index.html` + `bundle.js`
+  - `--single`: 単一の `index.html`（スケッチをインライン）
+- config の `p5Source` / `p5LocalPath` / `p5Version` に従います。
+- `--inline-p5`: p5.js も HTML にインラインします。
+
+**開くときの注意**
+
+| モード   | オプション          | `file://` で開ける（サーバー不要）？       |
+| -------- | ------------------- | ------------------------------------------ |
+| Global   | すべて              | 開けます                                   |
+| Instance | split / inlined-p5  | 開けません（`type="module"` は HTTP 必須） |
+| Instance | single / standalone | 開けます（スケッチがインライン）           |
 
 **CLI 例**
 
 ```bash
 sketch build path/to/sketch.js
-sketch build --single path/to/sketch.js
-sketch build --outdir ./public path/to/sketch.js
+sketch build --single path/to/sketch.mod.js
+sketch build --inline-p5 --outdir ./public path/to/sketch.js
 ```
 
-| オプション | 説明                           | デフォルト |
-| ---------- | ------------------------------ | ---------- |
-| `--outdir` | 出力ディレクトリ               | `dist`     |
-| `--single` | 単一の自己完結 HTML として出力 | false      |
+| オプション    | 説明                              | デフォルト |
+| ------------- | --------------------------------- | ---------- |
+| `--outdir`    | 出力ディレクトリ                  | `dist`     |
+| `--single`    | 単一 HTML（スケッチをインライン） | false      |
+| `--inline-p5` | p5.js も HTML にインライン        | false      |
 
-対話モードでのデフォルト出力先は `sketchDir/dist`。
+対話モードでのデフォルト出力先は `sketchDir/dist` です。
 
 ## sheet
 
-指定フレームをキャプチャしてコンタクトシートを生成する。
+指定フレームをキャプチャしてコンタクトシートを生成します。
 
 - PATH に `magick`（ImageMagick）が必要
 - 録画と同じ Chrome 設定を使用
@@ -147,3 +161,7 @@ sketch build --outdir ./public path/to/sketch.js
 ## config
 
 `~/.config/sketch/config.json` をエディタで開く。
+
+```
+
+```

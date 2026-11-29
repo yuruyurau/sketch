@@ -88,23 +88,37 @@ Select one or more sketches (fzf multi-select) and record them sequentially.
 
 Bundles a sketch into static HTML.
 
-- Requires [Bun](https://bun.sh) in PATH
-- Output: `index.html` + `bundle.js` (or single `index.html` with `--single`)
-- Follows `p5Source` / `p5LocalPath` in config
-- Normal `.js` → IIFE, `.mod.js` → ESM (relative imports resolved automatically)
+- **Instance mode (`.mod.js`)**: requires [Bun](https://bun.sh) in PATH (bundling + minify). Relative imports are resolved automatically.
+- **Global mode (`.js`)**: no Bun required. The file is copied as-is to preserve `setup`/`draw` names and global scope.
+  - Dynamic loading such as `loadScript("utils.js")` is **not** resolved. You must copy any additional scripts/assets manually.
+- **Assets** (images, videos, fonts, etc.) are **not** copied. Copy them manually, preserving the directory structure.
+- Output:
+  - default: `index.html` + `bundle.js`
+  - `--single`: single `index.html` (sketch inlined)
+- Follows `p5Source` / `p5LocalPath` / `p5Version` in config
+- `--inline-p5`: also inline p5.js into the HTML
+
+**Opening the result**
+
+| Mode     | Option              | Can open with `file://` (no server)? |
+| -------- | ------------------- | ------------------------------------ |
+| Global   | any                 | Yes                                  |
+| Instance | split / inlined-p5  | No (`type="module"` requires HTTP)   |
+| Instance | single / standalone | Yes (sketch is inlined)              |
 
 **CLI examples**
 
 ```bash
 sketch build path/to/sketch.js
-sketch build --single path/to/sketch.js
-sketch build --outdir ./public path/to/sketch.js
+sketch build --single path/to/sketch.mod.js
+sketch build --inline-p5 --outdir ./public path/to/sketch.js
 ```
 
-| Option     | Description                     | Default |
-| ---------- | ------------------------------- | ------- |
-| `--outdir` | Output directory                | `dist`  |
-| `--single` | Single self-contained HTML file | false   |
+| Option        | Description                  | Default |
+| ------------- | ---------------------------- | ------- |
+| `--outdir`    | Output directory             | `dist`  |
+| `--single`    | Single HTML (sketch inlined) | false   |
+| `--inline-p5` | Inline p5.js into the HTML   | false   |
 
 In interactive mode the default output directory is `sketchDir/dist`.
 

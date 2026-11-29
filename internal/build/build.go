@@ -5,10 +5,12 @@ import (
 	"fmt"
 	"io"
 	"log"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/yuruyurau/sketch/internal/config"
 )
@@ -17,6 +19,7 @@ func RunBuild(cfg config.Config, args []string) {
 	fs := flag.NewFlagSet("build", flag.ExitOnError)
 	outdir := fs.String("outdir", "dist", "output directory for build")
 	single := fs.Bool("single", false, "output single-file HTML only (index.html)")
+	inlineP5 := fs.Bool("inline-p5", false, "inline p5.js into the HTML")
 
 	if err := fs.Parse(args); err != nil {
 		log.Fatal(err)
@@ -24,7 +27,7 @@ func RunBuild(cfg config.Config, args []string) {
 
 	remaining := fs.Args()
 	if len(remaining) == 0 {
-		log.Fatal("usage: sketch build [options] <file.js>")
+		log.Fatal("usage: sketch build [options] <file.js|file.mod.js>")
 	}
 
 	jsPath := remaining[0]
@@ -36,58 +39,66 @@ func RunBuild(cfg config.Config, args []string) {
 		log.Fatalf("not found: %s", jsPath)
 	}
 
+	isModule := strings.HasSuffix(filepath.Base(abs), ".mod.js")
+
 	if err := os.MkdirAll(*outdir, 0o755); err != nil {
 		log.Fatal(err)
 	}
 
-	if _, err := exec.LookPath("bun"); err != nil {
-		log.Fatal("bun not found in PATH")
-	}
-
-	isModule := strings.HasSuffix(filepath.Base(abs), ".mod.js")
-
-	format := "iife"
-	if isModule {
-		format = "esm"
-	}
-
 	bundlePath := filepath.Join(*outdir, "bundle.js")
-	cmd := exec.Command("bun", "build",
-		"--bundle",
-		"--minify",
-		"--target=browser",
-		"--format="+format,
-		abs,
-		"--outfile", bundlePath,
-	)
-	cmd.Dir = filepath.Dir(abs)
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
 
-	log.Printf("bundling %s...", filepath.Base(abs))
-	if err := cmd.Run(); err != nil {
-		log.Fatalf("bun build failed: %v", err)
+	if isModule {
+		if _, err := exec.LookPath("bun"); err != nil {
+			log.Fatal("bun not found in PATH")
+		}
+
+		bunArgs := []string{
+			"build",
+			"--bundle",
+			"--minify",
+			"--target=browser",
+			"--format=esm",
+			abs,
+			"--outfile", bundlePath,
+		}
+		cmd := exec.Command("bun", bunArgs...)
+		cmd.Dir = filepath.Dir(abs)
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+
+		log.Printf("bundling %s...", filepath.Base(abs))
+		if err := cmd.Run(); err != nil {
+			log.Fatalf("bun build failed: %v", err)
+		}
+	} else {
+		if err := copyFile(abs, bundlePath); err != nil {
+			log.Fatal(err)
+		}
+		log.Printf("copied %s (global mode)", filepath.Base(abs))
 	}
 
-	p5Src, err := resolveP5ForBuild(cfg, *outdir)
+	p5Content, p5Src, err := resolveP5ForBuild(cfg, *outdir, *inlineP5)
 	if err != nil {
 		log.Fatal(err)
 	}
 
+	var html string
 	if *single {
 		bundleContent, err := os.ReadFile(bundlePath)
 		if err != nil {
 			log.Fatal(err)
 		}
-		html := generateStaticHTMLContentSingle(p5Src, string(bundleContent), isModule)
+		html = generateHTML(p5Content, p5Src, string(bundleContent), "", isModule, *inlineP5, true)
+		if err := os.Remove(bundlePath); err != nil {
+			log.Printf("warning: failed to remove temporary bundle.js: %v", err)
+		}
 		htmlPath := filepath.Join(*outdir, "index.html")
 		if err := os.WriteFile(htmlPath, []byte(html), 0o644); err != nil {
 			log.Fatal(err)
 		}
-		os.Remove(bundlePath)
 		log.Printf("done → %s (single file)", config.DisplayPath(htmlPath))
 	} else {
-		html := generateStaticHTMLContentSeparate(p5Src, "bundle.js", isModule)
+		html = generateHTML(p5Content, p5Src, "", "bundle.js", isModule, *inlineP5, false)
 		htmlPath := filepath.Join(*outdir, "index.html")
 		if err := os.WriteFile(htmlPath, []byte(html), 0o644); err != nil {
 			log.Fatal(err)
@@ -96,103 +107,7 @@ func RunBuild(cfg config.Config, args []string) {
 	}
 }
 
-func generateStaticHTMLContentSeparate(p5Src, bundleSrc string, isModule bool) string {
-	scriptTag := `<script src="./%s"></script>`
-	if isModule {
-		scriptTag = `<script type="module" src="./%s"></script>`
-	}
-
-	return fmt.Sprintf(`<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="data:,">
-<style>
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%%;
-  height: 100%%;
-  background: #030303;
-  overflow: hidden;
-}
-body, main {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%%;
-  height: 100%%;
-}
-canvas {
-  display: block;
-  width: 100%% !important;
-  height: 100%% !important;
-  max-width: calc(100%% - 40px) !important;
-  max-height: calc(100%% - 40px) !important;
-  object-fit: contain;
-}
-</style>
-<script>
-Object.defineProperty(navigator, 'language', { get: () => 'en' });
-Object.defineProperty(navigator, 'languages', { get: () => ['en'] });
-</script>
-<script src="%s"></script>
-%s
-</head>
-<body>
-</body>
-</html>`, p5Src, fmt.Sprintf(scriptTag, bundleSrc))
-}
-
-func generateStaticHTMLContentSingle(p5Src, inlineJS string, isModule bool) string {
-	scriptTag := `<script>%s</script>`
-	if isModule {
-		scriptTag = `<script type="module">%s</script>`
-	}
-
-	return fmt.Sprintf(`<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="data:,">
-<style>
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%%;
-  height: 100%%;
-  background: #030303;
-  overflow: hidden;
-}
-body, main {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%%;
-  height: 100%%;
-}
-canvas {
-  display: block;
-  width: 100%% !important;
-  height: 100%% !important;
-  max-width: calc(100%% - 40px) !important;
-  max-height: calc(100%% - 40px) !important;
-  object-fit: contain;
-}
-</style>
-<script>
-Object.defineProperty(navigator, 'language', { get: () => 'en' });
-Object.defineProperty(navigator, 'languages', { get: () => ['en'] });
-</script>
-<script src="%s"></script>
-%s
-</head>
-<body>
-</body>
-</html>`, p5Src, fmt.Sprintf(scriptTag, inlineJS))
-}
-
-func resolveP5ForBuild(cfg config.Config, outdir string) (string, error) {
+func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, src string, err error) {
 	source := strings.ToLower(strings.TrimSpace(cfg.P5Source))
 	if source == "" {
 		source = "auto"
@@ -200,35 +115,156 @@ func resolveP5ForBuild(cfg config.Config, outdir string) (string, error) {
 
 	cdn := fmt.Sprintf("https://cdn.jsdelivr.net/npm/p5@%s/lib/p5.min.js", cfg.P5Version)
 
-	useLocal := false
-	localPath := cfg.P5LocalPath
-	if localPath != "" {
-		localPath = config.ExpandPath(localPath)
-		if _, err := os.Stat(localPath); err == nil {
-			useLocal = true
+	localPath := config.ExpandPath(cfg.P5LocalPath)
+	useLocal := localPath != "" && fileExists(localPath)
+
+	cdnOK := false
+	if source == "auto" || source == "cdn" {
+		client := &http.Client{Timeout: 3 * time.Second}
+		resp, err := client.Head(cdn)
+		if err == nil && resp != nil && resp.StatusCode == 200 {
+			cdnOK = true
 		}
+		if resp != nil {
+			resp.Body.Close()
+		}
+	}
+
+	fetch := func(pathOrURL string, isURL bool) (string, error) {
+		var data []byte
+		var fetchErr error
+		if isURL {
+			resp, fetchErr := http.Get(pathOrURL)
+			if fetchErr != nil {
+				return "", fetchErr
+			}
+			defer resp.Body.Close()
+			if resp.StatusCode != 200 {
+				return "", fmt.Errorf("bad status: %s", resp.Status)
+			}
+			data, fetchErr = io.ReadAll(resp.Body)
+		} else {
+			data, fetchErr = os.ReadFile(pathOrURL)
+		}
+		if fetchErr != nil {
+			return "", fetchErr
+		}
+		s := strings.ReplaceAll(string(data), "</script>", "<\\/script>")
+		return s, nil
 	}
 
 	switch source {
 	case "local":
 		if !useLocal {
-			return "", fmt.Errorf("p5Source=local but p5LocalPath is invalid or not found: %s", cfg.P5LocalPath)
+			return "", "", fmt.Errorf("p5Source=local but p5LocalPath not found: %s", cfg.P5LocalPath)
 		}
+		if inline {
+			c, err := fetch(localPath, false)
+			return c, "", err
+		}
+		dst := filepath.Join(outdir, "p5.min.js")
+		if err := copyFile(localPath, dst); err != nil {
+			return "", "", fmt.Errorf("failed to copy p5.min.js: %w", err)
+		}
+		return "", "./p5.min.js", nil
+
 	case "cdn":
-		return cdn, nil
-	case "auto":
-		if !useLocal {
-			return cdn, nil
+		if inline {
+			c, err := fetch(cdn, true)
+			return c, "", err
 		}
+		return "", cdn, nil
+
+	case "auto":
+		if cdnOK {
+			if inline {
+				c, err := fetch(cdn, true)
+				return c, "", err
+			}
+			return "", cdn, nil
+		}
+		if useLocal {
+			if inline {
+				c, err := fetch(localPath, false)
+				return c, "", err
+			}
+			dst := filepath.Join(outdir, "p5.min.js")
+			if err := copyFile(localPath, dst); err != nil {
+				return "", "", fmt.Errorf("failed to copy p5.min.js: %w", err)
+			}
+			return "", "./p5.min.js", nil
+		}
+		return "", "", fmt.Errorf("p5Source=auto but neither CDN nor local p5 is available")
+
 	default:
-		return cdn, nil
+		if inline {
+			c, err := fetch(cdn, true)
+			return c, "", err
+		}
+		return "", cdn, nil
+	}
+}
+
+func generateHTML(p5Content, p5Src, sketchContent, sketchSrc string, isModule, inlineP5, single bool) string {
+	var p5Tag string
+	if inlineP5 && p5Content != "" {
+		p5Tag = fmt.Sprintf("<script>%s</script>", p5Content)
+	} else if p5Src != "" {
+		p5Tag = fmt.Sprintf(`<script src="%s"></script>`, p5Src)
 	}
 
-	dst := filepath.Join(outdir, "p5.min.js")
-	if err := copyFile(localPath, dst); err != nil {
-		return "", fmt.Errorf("failed to copy p5.min.js: %w", err)
+	var sketchTag string
+	if single {
+		tag := `<script>%s</script>`
+		if isModule {
+			tag = `<script type="module">%s</script>`
+		}
+		escaped := strings.ReplaceAll(sketchContent, "</script>", "<\\/script>")
+		sketchTag = fmt.Sprintf(tag, escaped)
+	} else {
+		tag := `<script src="./%s"></script>`
+		if isModule {
+			tag = `<script type="module" src="./%s"></script>`
+		}
+		sketchTag = fmt.Sprintf(tag, sketchSrc)
 	}
-	return "./p5.min.js", nil
+
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<style>
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%%;
+  height: 100%%;
+  background: #030303;
+  overflow: hidden;
+}
+body, main {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%%;
+  height: 100%%;
+}
+canvas {
+  display: block;
+  width: 100%% !important;
+  height: 100%% !important;
+  max-width: calc(100%% - 40px) !important;
+  max-height: calc(100%% - 40px) !important;
+  object-fit: contain;
+}
+</style>
+%s
+%s
+</head>
+<body>
+</body>
+</html>`, p5Tag, sketchTag)
 }
 
 func copyFile(src, dst string) error {
@@ -248,4 +284,9 @@ func copyFile(src, dst string) error {
 		return err
 	}
 	return out.Sync()
+}
+
+func fileExists(path string) bool {
+	_, err := os.Stat(path)
+	return err == nil
 }

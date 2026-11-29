@@ -43,7 +43,9 @@ function draw() {
   background(frameCount % 256);
 }`
 
-const sketchModTemplate = `const sketch = (p) => {
+const sketchModTemplate = `p5.disableFriendlyErrors = true;
+
+const sketch = (p) => {
   p.setup = () => {
     p.createCanvas(400, 400);
   };
