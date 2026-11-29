@@ -23,7 +23,8 @@ import (
 func RunInteractive(cfg config.Config) {
 	os.MkdirAll(cfg.SketchDir, 0o755)
 
-	modes := `today     : 今日のスケッチを開く
+	for {
+		modes := `today     : 今日のスケッチを開く
 fuzzy     : 内容のあいまい検索
 exact     : 内容の完全一致検索
 file      : ファイル名検索
@@ -33,171 +34,185 @@ build     : ビルドする
 sheet     : コンタクトシートを作る
 config    : 設定ファイルを開く`
 
-	selected := selector.FzfSelect(modes, []string{
-		"--prompt", "モード> ",
-		"--layout", "reverse",
-		"--style", "minimal",
-		"--margin", "3,7",
-		"--height", "19",
-		"--border",
-	}, "")
-	if selected == "" {
-		return
-	}
-	mode := strings.TrimSpace(strings.Split(selected, ":")[0])
+		selected := selector.FzfSelect(modes, []string{
+			"--prompt", "モード> ",
+			"--layout", "reverse",
+			"--style", "minimal",
+			"--margin", "3,7",
+			"--height", "19",
+			"--border",
+		}, "")
+		if selected == "" {
+			return
+		}
+		mode := strings.TrimSpace(strings.Split(selected, ":")[0])
 
-	switch mode {
-	case "today":
-		today := time.Now().Format("2006-01-02")
-		jsPath := filepath.Join(cfg.SketchDir, today+".js")
-		modPath := filepath.Join(cfg.SketchDir, today+".mod.js")
+		switch mode {
+		case "today":
+			today := time.Now().Format("2006-01-02")
+			jsPath := filepath.Join(cfg.SketchDir, today+".js")
+			modPath := filepath.Join(cfg.SketchDir, today+".mod.js")
 
-		jsExists := config.FileExists(jsPath)
-		modExists := config.FileExists(modPath)
+			jsExists := config.FileExists(jsPath)
+			modExists := config.FileExists(modPath)
 
-		var path string
-		var isMod bool
+			var path string
+			var isMod bool
 
-		switch {
-		case jsExists && !modExists:
-			path = jsPath
-			isMod = false
-		case modExists && !jsExists:
-			path = modPath
-			isMod = true
-		case jsExists && modExists:
-			sel := selector.FzfSelect(`global   : `+today+`.js
-instance : `+today+`.mod.js`, []string{
-				"--prompt", "どちらを開く？> ",
-				"--layout", "reverse",
-				"--style", "minimal",
-				"--height", "10",
-				"--border",
-			}, "")
-			if sel == "" {
-				return
-			}
-			if strings.Contains(sel, "instance") {
-				path = modPath
-				isMod = true
-			} else {
+			switch {
+			case jsExists && !modExists:
 				path = jsPath
 				isMod = false
-			}
-		default:
-			sel := selector.FzfSelect(`global   : グローバルモード (.js)
-instance : インスタンスモード (.mod.js)`, []string{
-				"--prompt", "新規作成> ",
-				"--layout", "reverse",
-				"--style", "minimal",
-				"--height", "10",
-				"--border",
-			}, "")
-			if sel == "" {
-				return
-			}
-			isMod = strings.HasPrefix(strings.TrimSpace(sel), "instance")
-			if isMod {
+			case modExists && !jsExists:
 				path = modPath
-			} else {
-				path = jsPath
-			}
-			util.EnsureTemplate(path, isMod)
-		}
-
-		editor.StartServerAndEdit(cfg, path, "")
-
-	case "add":
-		fmt.Print("新しいスケッチ名: ")
-		scanner := bufio.NewScanner(os.Stdin)
-		scanner.Scan()
-		name := strings.TrimSpace(scanner.Text())
-		if name == "" {
-			return
-		}
-
-		var isMod *bool
-		base := name
-		lower := strings.ToLower(name)
-
-		switch {
-		case strings.HasSuffix(lower, ".mod.js"):
-			b := true
-			isMod = &b
-			base = name[:len(name)-len(".mod.js")]
-		case strings.HasSuffix(lower, ".js"):
-			b := false
-			isMod = &b
-			base = name[:len(name)-len(".js")]
-		}
-
-		if strings.TrimSpace(base) == "" {
-			fmt.Println("無効な名前です")
-			return
-		}
-
-		if isMod == nil {
-			sel := selector.FzfSelect(`global   : グローバルモード (.js)
+				isMod = true
+			case jsExists && modExists:
+				sel := selector.FzfSelect(`global   : `+today+`.js
+instance : `+today+`.mod.js`, []string{
+					"--prompt", "どちらを開く？> ",
+					"--layout", "reverse",
+					"--style", "minimal",
+					"--height", "10",
+					"--border",
+				}, "")
+				if sel == "" {
+					return
+				}
+				if strings.Contains(sel, "instance") {
+					path = modPath
+					isMod = true
+				} else {
+					path = jsPath
+					isMod = false
+				}
+			default:
+				sel := selector.FzfSelect(`global   : グローバルモード (.js)
 instance : インスタンスモード (.mod.js)`, []string{
-				"--prompt", "モード> ",
-				"--layout", "reverse",
-				"--style", "minimal",
-				"--height", "10",
-				"--border",
-			}, "")
-			if sel == "" {
+					"--prompt", "新規作成> ",
+					"--layout", "reverse",
+					"--style", "minimal",
+					"--height", "10",
+					"--border",
+				}, "")
+				if sel == "" {
+					return
+				}
+				isMod = strings.HasPrefix(strings.TrimSpace(sel), "instance")
+				if isMod {
+					path = modPath
+				} else {
+					path = jsPath
+				}
+				util.EnsureTemplate(path, isMod)
+			}
+
+			editor.StartServerAndEdit(cfg, path, "")
+			return
+
+		case "add":
+			fmt.Print("新しいスケッチ名: ")
+			scanner := bufio.NewScanner(os.Stdin)
+			scanner.Scan()
+			name := strings.TrimSpace(scanner.Text())
+			if name == "" {
 				return
 			}
-			mod := strings.HasPrefix(strings.TrimSpace(sel), "instance")
-			isMod = &mod
-		}
 
-		ext := ".js"
-		if *isMod {
-			ext = ".mod.js"
-		}
+			var isMod *bool
+			base := name
+			lower := strings.ToLower(name)
 
-		path := filepath.Join(cfg.SketchDir, base+ext)
-		util.EnsureTemplate(path, *isMod)
-		editor.StartServerAndEdit(cfg, path, "")
+			switch {
+			case strings.HasSuffix(lower, ".mod.js"):
+				b := true
+				isMod = &b
+				base = name[:len(name)-len(".mod.js")]
+			case strings.HasSuffix(lower, ".js"):
+				b := false
+				isMod = &b
+				base = name[:len(name)-len(".js")]
+			}
 
-	case "file":
-		if path := selector.SelectFile(cfg.SketchDir); path != "" {
+			if strings.TrimSpace(base) == "" {
+				fmt.Println("無効な名前です")
+				return
+			}
+
+			if isMod == nil {
+				sel := selector.FzfSelect(`global   : グローバルモード (.js)
+instance : インスタンスモード (.mod.js)`, []string{
+					"--prompt", "モード> ",
+					"--layout", "reverse",
+					"--style", "minimal",
+					"--height", "10",
+					"--border",
+				}, "")
+				if sel == "" {
+					return
+				}
+				mod := strings.HasPrefix(strings.TrimSpace(sel), "instance")
+				isMod = &mod
+			}
+
+			ext := ".js"
+			if *isMod {
+				ext = ".mod.js"
+			}
+
+			path := filepath.Join(cfg.SketchDir, base+ext)
+			util.EnsureTemplate(path, *isMod)
 			editor.StartServerAndEdit(cfg, path, "")
-		}
-	case "fuzzy", "exact":
-		if path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact"); path != "" {
-			editor.StartServerAndEdit(cfg, path, line)
-		}
-	case "record":
-		sketches := selector.SelectFiles(cfg.SketchDir)
-		if len(sketches) == 0 {
 			return
-		}
-		rec, p5Version, p5Source := SelectRecordOptions(cfg.Record, cfg.P5Version, cfg.P5Source)
-		if rec == nil {
+
+		case "file":
+			if path := selector.SelectFile(cfg.SketchDir); path != "" {
+				editor.StartServerAndEdit(cfg, path, "")
+			}
 			return
-		}
-		for _, path := range sketches {
-			record.RecordInteractive(cfg, path, *rec, p5Version, p5Source)
-		}
-	case "build":
-		path := selector.SelectFile(cfg.SketchDir)
-		if path == "" {
+
+		case "fuzzy", "exact":
+			if path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact"); path != "" {
+				editor.StartServerAndEdit(cfg, path, line)
+			}
 			return
+
+		case "record":
+			sketches := selector.SelectFiles(cfg.SketchDir)
+			if len(sketches) == 0 {
+				return
+			}
+			rec, p5Version, p5Source := SelectRecordOptions(cfg.Record, cfg.P5Version, cfg.P5Source)
+			if rec == nil {
+				return
+			}
+			for _, path := range sketches {
+				record.RecordInteractive(cfg, path, *rec, p5Version, p5Source)
+			}
+			return
+
+		case "build":
+			path := selector.SelectFile(cfg.SketchDir)
+			if path == "" {
+				return
+			}
+			RunBuildInteractive(cfg, path)
+			return
+
+		case "sheet":
+			sheet.SheetInteractive(cfg)
+			return
+
+		case "config":
+			home, err := os.UserHomeDir()
+			if err != nil {
+				log.Fatal(err)
+			}
+			configPath := filepath.Join(home, ".config", "sketch", "config.json")
+			editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "")
+
+		default:
+			log.Println("未対応のモードです")
 		}
-		RunBuildInteractive(cfg, path)
-	case "sheet":
-		sheet.SheetInteractive(cfg)
-	case "config":
-		home, err := os.UserHomeDir()
-		if err != nil {
-			log.Fatal(err)
-		}
-		configPath := filepath.Join(home, ".config", "sketch", "config.json")
-		editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "")
-	default:
-		log.Println("未対応のモードです")
 	}
 }
 
