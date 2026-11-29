@@ -120,17 +120,17 @@ Zed / VS Code の連携設定は [docs/editors.ja.md](docs/editors.ja.md) を参
 
 https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
-| Mode   | 説明                                         |
-| ------ | -------------------------------------------- |
-| today  | 今日のスケッチを開く（なければ作成）         |
-| fuzzy  | スケッチ内容をあいまい検索                   |
-| exact  | スケッチ内容を完全一致検索                   |
-| file   | ファイル名で検索                             |
-| add    | 新しいスケッチを作成                         |
-| record | スケッチを録画                               |
-| build  | 静的 HTML にバンドル（Bun が必要）           |
-| sheet  | コンタクトシートを作成（ImageMagick が必要） |
-| config | config.json を開く                           |
+| Mode   | 説明                                          |
+| ------ | --------------------------------------------- |
+| today  | 今日のスケッチを開く（なければ作成）          |
+| fuzzy  | スケッチ内容をあいまい検索                    |
+| exact  | スケッチ内容を完全一致検索                    |
+| file   | ファイル名で検索                              |
+| add    | 新しいスケッチを作成                          |
+| record | スケッチを録画（ffmpeg が必要）               |
+| build  | 静的 HTML にバンドル（.mod.js は Bun が必要） |
+| sheet  | コンタクトシートを作成（ImageMagick が必要）  |
+| config | config.json を開く                            |
 
 詳細は [docs/modes.ja.md](docs/modes.ja.md) を参照。
 

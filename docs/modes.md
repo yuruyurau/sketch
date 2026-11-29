@@ -6,17 +6,17 @@
 
 On launch, select a mode with fzf.
 
-| Mode                         | Description                                      |
-| ---------------------------- | ------------------------------------------------ |
-| [today](#today)              | Open today’s sketch. Create if it doesn’t exist. |
-| [fuzzy](#fuzzy--exact--file) | Fuzzy search in sketch contents                  |
-| [exact](#fuzzy--exact--file) | Exact search in sketch contents                  |
-| [file](#fuzzy--exact--file)  | Search by filename                               |
-| [add](#add)                  | Create a new sketch                              |
-| [record](#record)            | Record a sketch                                  |
-| [build](#build)              | Bundle into static HTML (requires Bun)           |
-| [sheet](#sheet)              | Create a contact sheet (requires ImageMagick)    |
-| [config](#config)            | Open config.json                                 |
+| Mode                         | Description                                        |
+| ---------------------------- | -------------------------------------------------- |
+| [today](#today)              | Open today’s sketch. Create if it doesn’t exist.   |
+| [fuzzy](#fuzzy--exact--file) | Fuzzy search in sketch contents                    |
+| [exact](#fuzzy--exact--file) | Exact search in sketch contents                    |
+| [file](#fuzzy--exact--file)  | Search by filename                                 |
+| [add](#add)                  | Create a new sketch                                |
+| [record](#record)            | Record a sketch (requires ffmpeg)                  |
+| [build](#build)              | Bundle into static HTML (Bun required for .mod.js) |
+| [sheet](#sheet)              | Create a contact sheet (requires ImageMagick)      |
+| [config](#config)            | Open config.json                                   |
 
 ## Common Behavior
 
@@ -55,6 +55,8 @@ Creates (or opens) a sketch.
 ## record
 
 Select one or more sketches (fzf multi-select) and record them sequentially.
+
+- Requires [ffmpeg](https://ffmpeg.org/) in PATH
 
 - Before start you can change fps / total / start / codec / crf / pixelDensity / timeout / maxFail / p5Version / p5Source etc.
 - Output goes to `outDir` from config

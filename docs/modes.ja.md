@@ -6,17 +6,17 @@
 
 起動後、fzf でモードを選択します。
 
-| Mode                         | 説明                                         |
-| ---------------------------- | -------------------------------------------- |
-| [today](#today)              | 今日のスケッチを開く（なければ作成）         |
-| [fuzzy](#fuzzy--exact--file) | スケッチ内容をあいまい検索                   |
-| [exact](#fuzzy--exact--file) | スケッチ内容を完全一致検索                   |
-| [file](#fuzzy--exact--file)  | ファイル名で検索                             |
-| [add](#add)                  | 新しいスケッチを作成                         |
-| [record](#record)            | スケッチを録画                               |
-| [build](#build)              | 静的 HTML にバンドル（Bun が必要）           |
-| [sheet](#sheet)              | コンタクトシートを作成（ImageMagick が必要） |
-| [config](#config)            | config.json を開く                           |
+| Mode                         | 説明                                          |
+| ---------------------------- | --------------------------------------------- |
+| [today](#today)              | 今日のスケッチを開く（なければ作成）          |
+| [fuzzy](#fuzzy--exact--file) | スケッチ内容をあいまい検索                    |
+| [exact](#fuzzy--exact--file) | スケッチ内容を完全一致検索                    |
+| [file](#fuzzy--exact--file)  | ファイル名で検索                              |
+| [add](#add)                  | 新しいスケッチを作成                          |
+| [record](#record)            | スケッチを録画（ffmpeg が必要）               |
+| [build](#build)              | 静的 HTML にバンドル（.mod.js は Bun が必要） |
+| [sheet](#sheet)              | コンタクトシートを作成（ImageMagick が必要）  |
+| [config](#config)            | config.json を開く                            |
 
 ## 共通の動作
 
@@ -54,7 +54,9 @@
 
 ## record
 
-スケッチを1つ以上選択（fzf multi-select）し、順番に録画します。
+スケッチを選んで録画します。
+
+- PATH に [ffmpeg](https://ffmpeg.org/) が必要です
 
 - 開始前に fps / total / start / codec / crf / pixelDensity / timeout / maxFail / p5Version / p5Source などを変更可能
 - 出力先は config の `outDir`

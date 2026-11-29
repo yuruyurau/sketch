@@ -120,17 +120,17 @@ On launch you select a mode with fzf.
 
 https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
-| Mode   | Description                                      |
-| ------ | ------------------------------------------------ |
-| today  | Open today’s sketch. Create if it doesn’t exist. |
-| fuzzy  | Fuzzy search in sketch contents                  |
-| exact  | Exact search in sketch contents                  |
-| file   | Search by filename                               |
-| add    | Create a new sketch                              |
-| record | Record a sketch                                  |
-| build  | Bundle into static HTML (requires Bun)           |
-| sheet  | Create a contact sheet (requires ImageMagick)    |
-| config | Open config.json                                 |
+| Mode   | Description                                        |
+| ------ | -------------------------------------------------- |
+| today  | Open today’s sketch. Create if it doesn’t exist.   |
+| fuzzy  | Fuzzy search in sketch contents                    |
+| exact  | Exact search in sketch contents                    |
+| file   | Search by filename                                 |
+| add    | Create a new sketch                                |
+| record | Record a sketch (requires ffmpeg)                  |
+| build  | Bundle into static HTML (Bun required for .mod.js) |
+| sheet  | Create a contact sheet (requires ImageMagick)      |
+| config | Open config.json                                   |
 
 See [docs/modes.md](docs/modes.md) for details.
 
