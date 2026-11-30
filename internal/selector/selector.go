@@ -58,7 +58,9 @@ func SelectFile(sketchDir string) string {
 	if err != nil {
 		return ""
 	}
-	selected := FzfSelect(string(out), []string{
+
+	input := "back: モード選択に戻る\n" + string(out)
+	selected := FzfSelect(input, []string{
 		"--layout", "reverse",
 		"--style", "minimal",
 		"--margin", "4,7",
@@ -67,9 +69,11 @@ func SelectFile(sketchDir string) string {
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort",
 		"--cycle",
 	}, sketchDir)
-	if selected == "" {
+
+	if selected == "" || strings.TrimSpace(selected) == "back: モード選択に戻る" {
 		return ""
 	}
+
 	return filepath.Join(sketchDir, selected)
 }
 
@@ -156,11 +160,13 @@ func SelectByContent(sketchDir string, exact bool) (string, string) {
 		fzfArgs = append(fzfArgs, "--exact")
 	}
 
-	selected := FzfSelect(string(out), fzfArgs, sketchDir)
+	input := "back: モード選択に戻る\n" + string(out)
+	selected := FzfSelect(input, fzfArgs, sketchDir)
 
-	if selected == "" {
+	if selected == "" || strings.TrimSpace(selected) == "back: モード選択に戻る" {
 		return "", ""
 	}
+
 	parts := strings.SplitN(selected, ":", 3)
 	if len(parts) < 2 {
 		return "", ""

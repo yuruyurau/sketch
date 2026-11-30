@@ -44,6 +44,7 @@ Opens today’s sketch (`YYYY-MM-DD.js` or `YYYY-MM-DD.mod.js`).
 | file  | fd + fzf                | Search by filename       |
 
 - Cursor opens at the matching line (content search modes)
+- The first option is `back:` (select it or press Esc to return to mode selection)
 
 ## add
 

@@ -169,14 +169,16 @@ back     : モード選択に戻る`, []string{
 		case "file":
 			if path := selector.SelectFile(cfg.SketchDir); path != "" {
 				editor.StartServerAndEdit(cfg, path, "")
+				return
 			}
-			return
+			continue
 
 		case "fuzzy", "exact":
 			if path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact"); path != "" {
 				editor.StartServerAndEdit(cfg, path, line)
+				return
 			}
-			return
+			continue
 
 		case "record":
 			sketches := selector.SelectFiles(cfg.SketchDir)
