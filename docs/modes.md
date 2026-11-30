@@ -33,6 +33,7 @@ Opens today’s sketch (`YYYY-MM-DD.js` or `YYYY-MM-DD.mod.js`).
 
 - If missing: Asks whether to create it in global mode (`.js`) or instance mode (`.mod.js`)
 - If both exist: Asks which one to open
+- Select `back` or press Esc to return to mode selection
 
 ## fuzzy / exact / file
 
@@ -48,8 +49,10 @@ Opens today’s sketch (`YYYY-MM-DD.js` or `YYYY-MM-DD.mod.js`).
 
 Creates (or opens) a sketch.
 
+- Enter a name. Empty Enter returns to mode selection.
 - If the name ends with `.js` or `.mod.js`, that mode is used
-- Otherwise you are asked to choose global or instance mode
+- Otherwise you are asked to choose global or instance mode (select `back` or press Esc to return)
+- Invalid names (empty base after removing extension) also return to mode selection
 - If the file already exists, it is opened
 
 ## record

@@ -68,15 +68,16 @@ config    : 設定ファイルを開く`
 				isMod = true
 			case jsExists && modExists:
 				sel := selector.FzfSelect(`global   : `+today+`.js
-instance : `+today+`.mod.js`, []string{
+instance : `+today+`.mod.js
+back     : モード選択に戻る`, []string{
 					"--prompt", "どちらを開く？> ",
 					"--layout", "reverse",
 					"--style", "minimal",
-					"--height", "10",
+					"--height", "12",
 					"--border",
 				}, "")
-				if sel == "" {
-					return
+				if sel == "" || strings.Contains(sel, "back") {
+					continue
 				}
 				if strings.Contains(sel, "instance") {
 					path = modPath
@@ -87,15 +88,16 @@ instance : `+today+`.mod.js`, []string{
 				}
 			default:
 				sel := selector.FzfSelect(`global   : グローバルモード (.js)
-instance : インスタンスモード (.mod.js)`, []string{
+instance : インスタンスモード (.mod.js)
+back     : モード選択に戻る`, []string{
 					"--prompt", "新規作成> ",
 					"--layout", "reverse",
 					"--style", "minimal",
-					"--height", "10",
+					"--height", "12",
 					"--border",
 				}, "")
-				if sel == "" {
-					return
+				if sel == "" || strings.Contains(sel, "back") {
+					continue
 				}
 				isMod = strings.HasPrefix(strings.TrimSpace(sel), "instance")
 				if isMod {
@@ -105,17 +107,16 @@ instance : インスタンスモード (.mod.js)`, []string{
 				}
 				util.EnsureTemplate(path, isMod)
 			}
-
 			editor.StartServerAndEdit(cfg, path, "")
 			return
 
 		case "add":
-			fmt.Print("新しいスケッチ名: ")
+			fmt.Print("新しいスケッチ名 (空Enterで戻る): ")
 			scanner := bufio.NewScanner(os.Stdin)
 			scanner.Scan()
 			name := strings.TrimSpace(scanner.Text())
 			if name == "" {
-				return
+				continue
 			}
 
 			var isMod *bool
@@ -135,20 +136,21 @@ instance : インスタンスモード (.mod.js)`, []string{
 
 			if strings.TrimSpace(base) == "" {
 				fmt.Println("無効な名前です")
-				return
+				continue
 			}
 
 			if isMod == nil {
 				sel := selector.FzfSelect(`global   : グローバルモード (.js)
-instance : インスタンスモード (.mod.js)`, []string{
+instance : インスタンスモード (.mod.js)
+back     : モード選択に戻る`, []string{
 					"--prompt", "モード> ",
 					"--layout", "reverse",
 					"--style", "minimal",
 					"--height", "10",
 					"--border",
 				}, "")
-				if sel == "" {
-					return
+				if sel == "" || strings.Contains(sel, "back") {
+					continue
 				}
 				mod := strings.HasPrefix(strings.TrimSpace(sel), "instance")
 				isMod = &mod
