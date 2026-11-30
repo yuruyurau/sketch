@@ -218,7 +218,7 @@ func parseFrames(s string) []int {
 
 		nums := expandRange(part)
 		for _, n := range nums {
-			if n >= 0 && n <= 10000 && !seen[n] {
+			if n >= 0 && !seen[n] {
 				frames = append(frames, n)
 				seen[n] = true
 			}

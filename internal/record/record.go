@@ -308,7 +308,7 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		// decode
 		b64 := strings.TrimPrefix(dataURL, "data:image/png;base64,")
 		png, err := base64.StdEncoding.DecodeString(b64)
-		if err != nil || len(png) < 100 {
+		if err != nil || len(png) < 64 {
 			failCount++
 			if failCount >= maxFail {
 				return fmt.Errorf("too many consecutive frame failures (%d): %w", maxFail, err)
