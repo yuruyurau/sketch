@@ -176,7 +176,7 @@ sketch
 │   ├── today / add / file / fuzzy / exact
 │   │   └── Select file → start server → open editor
 │   ├── record
-│   │   └── Select file + options → start recording server → chromedp + ffmpeg
+│   │   └── Select file(s) + options → start recording server → chromedp + ffmpeg
 │   ├── build
 │   │   └── Select file + options → bundle with Bun → write static HTML
 │   ├── sheet
