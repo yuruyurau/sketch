@@ -183,24 +183,24 @@ back     : モード選択に戻る`, []string{
 		case "record":
 			sketches := selector.SelectFiles(cfg.SketchDir)
 			if len(sketches) == 0 {
-				return
+				continue
 			}
 			rec, p5Version, p5Source := SelectRecordOptions(cfg.Record, cfg.P5Version, cfg.P5Source)
 			if rec == nil {
-				return
+				continue
 			}
 			for _, path := range sketches {
 				record.RecordInteractive(cfg, path, *rec, p5Version, p5Source)
 			}
-			return
+			continue
 
 		case "build":
 			path := selector.SelectFile(cfg.SketchDir)
 			if path == "" {
-				return
+				continue
 			}
 			RunBuildInteractive(cfg, path)
-			return
+			continue
 
 		case "sheet":
 			sheet.SheetInteractive(cfg)
