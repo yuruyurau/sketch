@@ -132,9 +132,11 @@ In interactive mode the default output directory is `sketchDir/dist`.
 
 Captures selected frames and generates a contact sheet.
 
-- Requires `magick` (ImageMagick) in PATH
+- Requires magick (ImageMagick) in PATH
 - Uses the same Chrome settings as recording
-- Target: `all` / `one` / `multi`
+- Select one or more sketches with fzf multi-select  
+  (Tab / Shift+Tab to toggle, Ctrl+A to select all current matches, Ctrl+D to deselect)
+- In the options screen you can view the selected targets (`list`) or go back
 - Output: `sketchDir/sheet/sheet-YYYYMMDD_HHMMSS.png`
 - Options: frames / pixelDensity / geometry / columns / label / background / fill
 

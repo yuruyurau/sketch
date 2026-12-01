@@ -166,7 +166,8 @@ See [docs/advanced.md](docs/advanced.md) for details.
 | `Ctrl+Q` or `Esc`                | Cancel                             |
 | `Ctrl+T`                         | Toggle preview (search modes only) |
 | `Shift+J` / `Shift+K`            | Scroll preview (search modes only) |
-| `Tab` / `Shift+Tab`              | Toggle selection (sheet multi)     |
+| `Tab` / `Shift+Tab`              | Toggle selection                   |
+| `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all          |
 
 ### Architecture
 

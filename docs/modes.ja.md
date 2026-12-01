@@ -132,9 +132,11 @@ sketch build --inline-p5 --outdir ./public path/to/sketch.js
 
 指定フレームをキャプチャしてコンタクトシートを生成します。
 
-- PATH に `magick`（ImageMagick）が必要
+- PATH に magick （ImageMagick）が必要
 - 録画と同じ Chrome 設定を使用
-- 対象: `all` / `one` / `multi`
+- fzf の multi-select でスケッチを1つ以上選択  
+  （Tab / Shift+Tab でトグル、Ctrl+A で現在のマッチを全選択、Ctrl+D で全解除）
+- オプション画面で対象一覧（`list`）を確認したり、戻ったりできる
 - 出力先: `sketchDir/sheet/sheet-YYYYMMDD_HHMMSS.png`
 - オプション: frames / pixelDensity / geometry / columns / label / background / fill
 
