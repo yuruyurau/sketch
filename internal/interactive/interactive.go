@@ -204,7 +204,7 @@ back     : モード選択に戻る`, []string{
 
 		case "sheet":
 			sheet.SheetInteractive(cfg)
-			return
+			continue
 
 		case "config":
 			home, err := os.UserHomeDir()

@@ -95,7 +95,9 @@ func SelectFiles(sketchDir string) []string {
 		return nil
 	}
 
-	selected := FzfSelect(string(out), []string{
+	input := "back: モード選択に戻る\n" + string(out)
+
+	selected := FzfSelect(input, []string{
 		"--multi",
 		"--layout", "reverse",
 		"--style", "minimal",
@@ -104,17 +106,23 @@ func SelectFiles(sketchDir string) []string {
 		"--preview-window", "hidden,border,right,60%",
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
 		"--cycle",
-		"--prompt", "select (Tab/Shift-Tab)> ",
+		"--prompt", "select> ",
 	}, sketchDir)
 
 	if selected == "" {
 		return nil
 	}
 
+	lines := strings.Split(selected, "\n")
+
+	if len(lines) == 1 && strings.TrimSpace(lines[0]) == "back: モード選択に戻る" {
+		return nil
+	}
+
 	var paths []string
-	for _, line := range strings.Split(selected, "\n") {
+	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		if line != "" {
+		if line != "" && line != "back: モード選択に戻る" {
 			paths = append(paths, filepath.Join(sketchDir, line))
 		}
 	}

@@ -3,8 +3,11 @@ package sheet
 import (
 	"bufio"
 	"fmt"
+	"log"
 	"math"
 	"os"
+	"os/exec"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -21,7 +24,9 @@ type sheetOpts struct {
 	fill         string
 }
 
-func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
+func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) *sheetOpts {
+	sketchCount := len(sketches)
+
 	opts := &sheetOpts{
 		frames:       "0",
 		pixelDensity: defaultPD,
@@ -45,7 +50,6 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 		default:
 			framesPreview = fmt.Sprintf("%d, %d, %d, ..., %d", frames[0], frames[1], frames[2], frames[len(frames)-1])
 		}
-		framesPreview = fmt.Sprintf("%s", framesPreview)
 
 		var cols int
 		if opts.columns == "" {
@@ -84,6 +88,17 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 			"",
 		}
 
+		var topItem string
+		if sketchCount == 1 {
+			rel, err := filepath.Rel(sketchDir, sketches[0])
+			if err != nil {
+				rel = sketches[0]
+			}
+			topItem = fmt.Sprintf("sketch      : %s", filepath.ToSlash(rel))
+		} else if sketchCount > 1 {
+			topItem = fmt.Sprintf("list        : 対象一覧 (%d)", sketchCount)
+		}
+
 		menuLines := []string{
 			fmt.Sprintf("frames      : %s", opts.frames),
 			fmt.Sprintf("pixelDensity: %g", opts.pixelDensity),
@@ -92,10 +107,18 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 			fmt.Sprintf("label       : %s", labelDisplay),
 			fmt.Sprintf("background  : %s", opts.background),
 			fmt.Sprintf("fill        : %s", opts.fill),
+		}
+
+		if topItem != "" {
+			menuLines = append([]string{topItem}, menuLines...)
+		}
+
+		menuLines = append(menuLines,
 			"help        : framesの書き方",
+			"back        : 戻る",
 			"done        : 始める",
 			"quit        : キャンセル",
-		}
+		)
 
 		input := strings.Join(append(infoLines, menuLines...), "\n")
 
@@ -104,7 +127,7 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "1,7",
-			"--height", "20",
+			"--height", "22",
 			"--border",
 			"--header-lines", strconv.Itoa(len(infoLines)),
 			"--color", "header:-1",
@@ -122,6 +145,13 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 		}
 
 		switch key {
+		case "sketch":
+			continue
+
+		case "list":
+			showListWithLess(sketches, sketchDir)
+			continue
+
 		case "frames":
 			if v := selector.Prompt(fmt.Sprintf("frames (current: %s): ", opts.frames)); v != "" {
 				if isValidFrames(v) {
@@ -188,9 +218,38 @@ func selectSheetOptions(sketchCount int, defaultPD float64) *sheetOpts {
 			fmt.Println()
 			fmt.Print("Press Enter to return...")
 			bufio.NewReader(os.Stdin).ReadString('\n')
+		case "back":
+			return nil
 		case "done":
 			return opts
 		}
+	}
+}
+
+func showListWithLess(sketches []string, sketchDir string) {
+	var buf strings.Builder
+	for _, s := range sketches {
+		rel, err := filepath.Rel(sketchDir, s)
+		if err != nil {
+			rel = s
+		}
+		buf.WriteString(filepath.ToSlash(rel))
+		buf.WriteByte('\n')
+	}
+
+	less := exec.Command("less", "-P", "Press 'q' to return")
+	less.Stdin = strings.NewReader(buf.String())
+	less.Stdout = os.Stdout
+	less.Stderr = os.Stderr
+
+	term := os.Getenv("TERM")
+	if term == "" || term == "dumb" {
+		less.Env = append(os.Environ(), "TERM=xterm-256color")
+	}
+
+	if err := less.Run(); err != nil {
+		fmt.Print(buf.String())
+		log.Println("(install less for pager support)")
 	}
 }
 
