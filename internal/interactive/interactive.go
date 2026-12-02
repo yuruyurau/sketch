@@ -241,6 +241,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 		"single    : Single HTML (external p5)",
 		"inlined-p5: HTML + JS (inlined p5)",
 		"standalone: Standalone HTML (all inlined)",
+		"back      : 戻る",
 		"quit      : 終了",
 	}
 
@@ -261,6 +262,10 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 		return
 	}
 	key := strings.TrimSpace(strings.Split(selected, ":")[0])
+
+	if key == "back" {
+		return
+	}
 	if key == "quit" {
 		os.Exit(0)
 	}
@@ -361,6 +366,7 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			fmt.Sprintf("maxFail     : %d", rec.MaxFail),
 			"help        : 使い方",
 			"done        : 録画を開始",
+			"back        : 戻る",
 			"quit        : 終了",
 		}
 		selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
@@ -368,7 +374,7 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "3,7",
-			"--height", "25",
+			"--height", "26",
 			"--border",
 		}, "")
 		if selected == "" {
@@ -471,6 +477,8 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			bufio.NewReader(os.Stdin).ReadString('\n')
 		case "done":
 			return &rec, p5Version, p5Source
+		case "back":
+			return nil, "", ""
 		case "quit":
 			os.Exit(0)
 		}
