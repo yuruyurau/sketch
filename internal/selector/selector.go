@@ -81,7 +81,7 @@ func SelectFile(sketchDir string) string {
 		"--margin", "4,7",
 		"--preview", "bat --style=plain --color=always --wrap=never {}",
 		"--preview-window", "hidden,border,right,60%",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
 		"--cycle",
 	}, sketchDir)
 
@@ -175,7 +175,7 @@ func SelectByContent(sketchDir string, exact bool) (string, string) {
 		"--margin", "4,7",
 		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} {1}",
 		"--preview-window", "hidden,border,right,60%,+{2}+3/3",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
 		"--cycle",
 	}
 
