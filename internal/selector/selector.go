@@ -121,7 +121,7 @@ func SelectFiles(sketchDir string) []string {
 		"--preview-window", "hidden,border,right,60%",
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
 		"--cycle",
-		"--prompt", "select> ",
+		"--prompt", "> ",
 	}, sketchDir)
 
 	if selected == "" {

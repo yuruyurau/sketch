@@ -123,7 +123,7 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 		input := strings.Join(append(infoLines, menuLines...), "\n")
 
 		selected := selector.FzfSelect(input, []string{
-			"--prompt", "sheet> ",
+			"--prompt", "> ",
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "1,7",

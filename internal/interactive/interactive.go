@@ -36,11 +36,12 @@ config: 設定ファイルを開く
 quit  : バイバイ`
 
 		selected := selector.FzfSelect(modes, []string{
-			"--prompt", "モード> ",
+			"--prompt", "> ",
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "3,7",
 			"--height", "20",
+			"--info", "default",
 			"--border",
 		}, "")
 		if selected == "" {
@@ -71,7 +72,7 @@ quit  : バイバイ`
 				sel := selector.FzfSelect(`global  : `+today+`.js
 instance: `+today+`.mod.js
 back    : モード選択に戻る`, []string{
-					"--prompt", "どちらを開く？> ",
+					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
 					"--height", "12",
@@ -91,7 +92,7 @@ back    : モード選択に戻る`, []string{
 				sel := selector.FzfSelect(`global   : グローバルモード (.js)
 instance : インスタンスモード (.mod.js)
 back     : モード選択に戻る`, []string{
-					"--prompt", "新規作成> ",
+					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
 					"--height", "12",
@@ -144,7 +145,7 @@ back     : モード選択に戻る`, []string{
 				sel := selector.FzfSelect(`global   : グローバルモード (.js)
 instance : インスタンスモード (.mod.js)
 back     : モード選択に戻る`, []string{
-					"--prompt", "モード> ",
+					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
 					"--margin", "3,7",
@@ -249,7 +250,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	input := strings.Join(append(infoLines, menuLines...), "\n")
 
 	selected := selector.FzfSelect(input, []string{
-		"--prompt", "ビルド> ",
+		"--prompt", "> ",
 		"--layout", "reverse",
 		"--style", "minimal",
 		"--margin", "1,7",
@@ -371,7 +372,7 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			"quit        : 終了",
 		}
 		selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
-			"--prompt", "録画オプション> ",
+			"--prompt", "> ",
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "3,7",
