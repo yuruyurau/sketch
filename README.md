@@ -159,16 +159,16 @@ See [docs/advanced.md](docs/advanced.md) for details.
 
 ### fzf Keybindings
 
-| Key                              | Action                             |
-| -------------------------------- | ---------------------------------- |
-| `Ctrl+J` / `Ctrl+K` or `↑` / `↓` | Move selection                     |
-| `Enter`                          | Confirm                            |
-| `Esc`                            | Cancel (go back one level)         |
-| `Ctrl+Q`                         | Exit program                       |
-| `Ctrl+T`                         | Toggle preview (search modes only) |
-| `Shift+J` / `Shift+K`            | Scroll preview (search modes only) |
-| `Tab` / `Shift+Tab`              | Toggle selection                   |
-| `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all          |
+| Key                              | Action                                                                     |
+| -------------------------------- | -------------------------------------------------------------------------- |
+| `Ctrl+J` / `Ctrl+K` or `↑` / `↓` | Move selection                                                             |
+| `Enter`                          | Confirm                                                                    |
+| `Esc`                            | Cancel (go back one level)                                                 |
+| `Ctrl+Q`                         | Exit program                                                               |
+| `Ctrl+T`                         | Toggle preview (file / fuzzy / exact)                                      |
+| `Shift+J` / `Shift+K`            | Scroll preview (file / fuzzy / exact)                                      |
+| `Tab` / `Shift+Tab`              | Confirm (file / fuzzy / exact / build) / Toggle selection (record / sheet) |
+| `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all (record / sheet)                                 |
 
 ### Architecture
 
