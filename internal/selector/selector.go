@@ -18,7 +18,12 @@ func Prompt(msg string) string {
 }
 
 func FzfSelect(input string, extraArgs []string, dir string) string {
-	cmd := exec.Command("fzf", extraArgs...)
+	args := append(extraArgs,
+		"--expect", "ctrl-q",
+		"--bind", "ctrl-q:accept",
+	)
+
+	cmd := exec.Command("fzf", args...)
 	if dir != "" {
 		cmd.Dir = dir
 	}
@@ -29,7 +34,6 @@ func FzfSelect(input string, extraArgs []string, dir string) string {
 	if err != nil {
 		return ""
 	}
-
 	if err := cmd.Start(); err != nil {
 		return ""
 	}
@@ -39,7 +43,18 @@ func FzfSelect(input string, extraArgs []string, dir string) string {
 	if err != nil {
 		return ""
 	}
-	return strings.TrimSpace(string(out))
+
+	raw := strings.TrimRight(string(out), "\n")
+	lines := strings.SplitN(raw, "\n", 2)
+
+	if len(lines) > 0 && lines[0] == "ctrl-q" {
+		os.Exit(0)
+	}
+
+	if len(lines) == 2 {
+		return strings.TrimSpace(lines[1])
+	}
+	return strings.TrimSpace(lines[0])
 }
 
 func SelectFile(sketchDir string) string {

@@ -163,7 +163,8 @@ See [docs/advanced.md](docs/advanced.md) for details.
 | -------------------------------- | ---------------------------------- |
 | `Ctrl+J` / `Ctrl+K` or `↑` / `↓` | Move selection                     |
 | `Enter`                          | Confirm                            |
-| `Ctrl+Q` or `Esc`                | Cancel                             |
+| `Esc`                            | Cancel (go back one level)         |
+| `Ctrl+Q`                         | Exit program                       |
 | `Ctrl+T`                         | Toggle preview (search modes only) |
 | `Shift+J` / `Shift+K`            | Scroll preview (search modes only) |
 | `Tab` / `Shift+Tab`              | Toggle selection                   |
