@@ -117,7 +117,7 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			"help        : framesの書き方",
 			"back        : 戻る",
 			"done        : 始める",
-			"quit        : キャンセル",
+			"quit        : 終了",
 		)
 
 		input := strings.Join(append(infoLines, menuLines...), "\n")
@@ -133,8 +133,11 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			"--color", "header:-1",
 		}, "")
 
-		if selected == "" || strings.HasPrefix(selected, "quit") {
+		if selected == "" {
 			return nil
+		}
+		if strings.HasPrefix(selected, "quit") {
+			os.Exit(0)
 		}
 
 		key := strings.TrimSpace(strings.SplitN(selected, ":", 2)[0])

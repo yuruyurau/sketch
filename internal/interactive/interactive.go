@@ -24,22 +24,23 @@ func RunInteractive(cfg config.Config) {
 	os.MkdirAll(cfg.SketchDir, 0o755)
 
 	for {
-		modes := `today     : 今日のスケッチを開く
-fuzzy     : 内容のあいまい検索
-exact     : 内容の完全一致検索
-file      : ファイル名検索
-add       : スケッチ作成
-record    : 録画する
-build     : ビルドする
-sheet     : コンタクトシートを作る
-config    : 設定ファイルを開く`
+		modes := `today : 今日のスケッチを開く
+fuzzy : 内容のあいまい検索
+exact : 内容の完全一致検索
+file  : ファイル名検索
+add   : スケッチ作成
+record: 録画する
+build : ビルドする
+sheet : コンタクトシートを作る
+config: 設定ファイルを開く
+quit  : バイバイ`
 
 		selected := selector.FzfSelect(modes, []string{
 			"--prompt", "モード> ",
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "3,7",
-			"--height", "19",
+			"--height", "20",
 			"--border",
 		}, "")
 		if selected == "" {
@@ -67,9 +68,9 @@ config    : 設定ファイルを開く`
 				path = modPath
 				isMod = true
 			case jsExists && modExists:
-				sel := selector.FzfSelect(`global   : `+today+`.js
-instance : `+today+`.mod.js
-back     : モード選択に戻る`, []string{
+				sel := selector.FzfSelect(`global  : `+today+`.js
+instance: `+today+`.mod.js
+back    : モード選択に戻る`, []string{
 					"--prompt", "どちらを開く？> ",
 					"--layout", "reverse",
 					"--style", "minimal",
@@ -214,6 +215,9 @@ back     : モード選択に戻る`, []string{
 			configPath := filepath.Join(home, ".config", "sketch", "config.json")
 			editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "")
 
+		case "quit":
+			return
+
 		default:
 			log.Println("未対応のモードです")
 		}
@@ -233,11 +237,11 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	}
 
 	menuLines := []string{
-		"split      : HTML + JS (external p5)",
-		"single     : Single HTML (external p5)",
-		"inlined-p5 : HTML + JS (inlined p5)",
-		"standalone : Standalone HTML (all inlined)",
-		"quit       : キャンセル",
+		"split     : HTML + JS (external p5)",
+		"single    : Single HTML (external p5)",
+		"inlined-p5: HTML + JS (inlined p5)",
+		"standalone: Standalone HTML (all inlined)",
+		"quit      : 終了",
 	}
 
 	input := strings.Join(append(infoLines, menuLines...), "\n")
@@ -256,10 +260,9 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	if selected == "" {
 		return
 	}
-
 	key := strings.TrimSpace(strings.Split(selected, ":")[0])
 	if key == "quit" {
-		return
+		os.Exit(0)
 	}
 
 	single := key == "single" || key == "standalone"
@@ -358,7 +361,7 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			fmt.Sprintf("maxFail     : %d", rec.MaxFail),
 			"help        : 使い方",
 			"done        : 録画を開始",
-			"quit        : キャンセル",
+			"quit        : 終了",
 		}
 		selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
 			"--prompt", "録画オプション> ",
@@ -469,7 +472,7 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 		case "done":
 			return &rec, p5Version, p5Source
 		case "quit":
-			return nil, "", ""
+			os.Exit(0)
 		}
 	}
 }
