@@ -147,7 +147,8 @@ back     : モード選択に戻る`, []string{
 					"--prompt", "モード> ",
 					"--layout", "reverse",
 					"--style", "minimal",
-					"--height", "10",
+					"--margin", "3,7",
+					"--height", "16",
 					"--border",
 				}, "")
 				if sel == "" || strings.Contains(sel, "back") {
