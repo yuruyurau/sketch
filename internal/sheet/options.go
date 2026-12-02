@@ -129,6 +129,9 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			"--margin", "1,7",
 			"--height", "22",
 			"--border",
+			"--border-label", "**sketch**",
+			"--border-label-pos", "-3",
+			"--color", "label:italic",
 			"--header-lines", strconv.Itoa(len(infoLines)),
 			"--color", "header:-1",
 		}, "")

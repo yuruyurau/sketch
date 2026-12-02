@@ -41,8 +41,10 @@ quit  : バイバイ`
 			"--style", "minimal",
 			"--margin", "3,7",
 			"--height", "20",
-			"--info", "default",
 			"--border",
+			"--border-label", "**sketch**",
+			"--border-label-pos", "-3",
+			"--color", "label:italic",
 		}, "")
 		if selected == "" {
 			return
@@ -77,6 +79,9 @@ back    : モード選択に戻る`, []string{
 					"--style", "minimal",
 					"--height", "12",
 					"--border",
+					"--border-label", "**sketch**",
+					"--border-label-pos", "-3",
+					"--color", "label:italic",
 				}, "")
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
@@ -97,6 +102,9 @@ back     : モード選択に戻る`, []string{
 					"--style", "minimal",
 					"--height", "12",
 					"--border",
+					"--border-label", "**sketch**",
+					"--border-label-pos", "-3",
+					"--color", "label:italic",
 				}, "")
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
@@ -151,6 +159,9 @@ back     : モード選択に戻る`, []string{
 					"--margin", "3,7",
 					"--height", "16",
 					"--border",
+					"--border-label", "**sketch**",
+					"--border-label-pos", "-3",
+					"--color", "label:italic",
 				}, "")
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
@@ -256,6 +267,9 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 		"--margin", "1,7",
 		"--height", "18",
 		"--border",
+		"--border-label", "**sketch**",
+		"--border-label-pos", "-3",
+		"--color", "label:italic",
 		"--header-lines", strconv.Itoa(len(infoLines)),
 		"--color", "header:-1",
 	}, "")
@@ -378,6 +392,9 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			"--margin", "3,7",
 			"--height", "26",
 			"--border",
+			"--border-label", "**sketch**",
+			"--border-label-pos", "-3",
+			"--color", "label:italic",
 		}, "")
 		if selected == "" {
 			return nil, "", ""
