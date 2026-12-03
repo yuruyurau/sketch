@@ -1,6 +1,7 @@
 package language
 
 var Ja = cloneAndOverride(Default, map[string]string{
+	// modes
 	"mode.today":  "today : 今日のスケッチを開く",
 	"mode.fuzzy":  "fuzzy : 内容のあいまい検索",
 	"mode.exact":  "exact : 内容の完全一致検索",
@@ -12,6 +13,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"mode.config": "config: 設定ファイルを開く",
 	"mode.quit":   "quit  : バイバイ",
 
+	// today
 	"today.both.global":   "global  : %s.js",
 	"today.both.instance": "instance: %s.mod.js",
 	"today.both.back":     "back    : モード選択に戻る",
@@ -20,12 +22,14 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"today.new.instance": "instance : インスタンスモード (.mod.js)",
 	"today.new.back":     "back     : モード選択に戻る",
 
+	// add
 	"add.prompt":   "新しいスケッチ名 (空Enterで戻る): ",
 	"add.invalid":  "無効な名前です",
 	"add.global":   "global   : グローバルモード (.js)",
 	"add.instance": "instance : インスタンスモード (.mod.js)",
 	"add.back":     "back     : モード選択に戻る",
 
+	// build
 	"build.note":          "注意:",
 	"build.note.assets":   "  assets（画像・動画・フォントなど）はコピーされません。",
 	"build.note.manual":   "  構造を保ったまま手動でコピーしてください。",
@@ -39,12 +43,27 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"build.quit":          "quit      : 終了",
 	"build.outdir.prompt": "出力ディレクトリ (空Enterで %s): ",
 
-	"record.list": "list        : 対象一覧 (%d)",
-	"record.help": "help        : 使い方",
-	"record.done": "done        : 録画を開始",
-	"record.back": "back        : 戻る",
-	"record.quit": "quit        : 終了",
+	// record options
+	"record.sketch":       "sketch      : %s",
+	"record.list":         "list        : 対象一覧 (%d)",
+	"record.fps":          "fps         : %g",
+	"record.total":        "total       : %d",
+	"record.start":        "start       : %d",
+	"record.codec":        "codec       : %s",
+	"record.crf":          "crf         : %d",
+	"record.cpuUsed":      "cpuUsed     : %s",
+	"record.g":            "g           : %d",
+	"record.pixelDensity": "pixelDensity: %g",
+	"record.p5Version":    "p5Version   : %s",
+	"record.p5Source":     "p5Source    : %s",
+	"record.timeout":      "timeout     : %d min (0=none)",
+	"record.maxFail":      "maxFail     : %d",
+	"record.help":         "help        : 使い方",
+	"record.done":         "done        : 録画を開始",
+	"record.back":         "back        : 戻る",
+	"record.quit":         "quit        : 終了",
 
+	// prompts
 	"record.prompt.fps":          "fps (現在: %g): ",
 	"record.prompt.total":        "total (現在: %d): ",
 	"record.prompt.start":        "start (現在: %d): ",
@@ -62,6 +81,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"record.invalid.start":    "  無効: 0以上の整数を指定してください",
 	"record.invalid.p5Source": "  → cdn / local / auto のいずれかを指定してください",
 
+	// help
 	"record.help.title":        "録画オプション:",
 	"record.help.fps":          "  fps           1秒あたりのフレーム数",
 	"record.help.total":        "  total         録画するフレーム数（数値または 60*30+140 のような式）",
@@ -77,6 +97,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"record.help.maxFail":      "  maxFail       連続失敗の最大回数",
 	"record.help.press":        "Enter を押して戻る...",
 
+	// record progress / messages
 	"record.recording":       "録画中",
 	"record.finished":        "終わり: %s",
 	"record.error":           "エラー: %v",
@@ -94,6 +115,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"record.frame":           "フレーム %d/%d",
 	"record.ffmpeg.output":   "ffmpeg 出力:\n%s",
 
+	// sheet
 	"sheet.magick.notfound": "magick (ImageMagick) が見つかりません",
 	"sheet.no.targets":      "対象がありません",
 	"sheet.no.images":       "画像がキャプチャされませんでした",
@@ -145,6 +167,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"sheet.help.parts": "/n   = n 等分",
 	"sheet.help.press": "Enter を押して戻る...",
 
+	// capture / server errors
 	"capture.port.notset":     "record.port が設定されていません",
 	"capture.server.fail":     "サーバーの起動に失敗しました",
 	"capture.server.exited":   "サーバーが終了しました",
@@ -155,9 +178,11 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"capture.canvas.size":     "canvas サイズ",
 	"capture.viewport.error":  "viewport: %v",
 
+	// selector
 	"selector.back":        "back: モード選択に戻る",
 	"selector.list.header": "Enter / Esc で戻る",
 
+	// build
 	"build.usage":                 "使い方: sketch build [options] <file.js|file.mod.js>",
 	"build.notfound":              "見つかりません: %s",
 	"build.bun.notfound":          "PATH に bun が見つかりません",
@@ -172,6 +197,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"build.p5.copy.failed":        "p5.min.js のコピーに失敗しました: %v",
 	"build.p5.auto.unavailable":   "p5Source=auto ですが CDN もローカルの p5 も利用できません",
 
+	// server
 	"server.notfound":              "見つかりません: %s",
 	"server.p5.info":               "p5: %s (source=%s)",
 	"server.press.quit":            "q または Ctrl+C で終了",

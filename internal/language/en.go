@@ -1,6 +1,7 @@
 package language
 
 var En = cloneAndOverride(Default, map[string]string{
+	// modes
 	"mode.today":  "today : Open today's sketch",
 	"mode.fuzzy":  "fuzzy : Fuzzy search in contents",
 	"mode.exact":  "exact : Exact search in contents",
@@ -12,6 +13,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"mode.config": "config: Open config.json",
 	"mode.quit":   "quit  : Bye",
 
+	// today
 	"today.both.global":   "global  : %s.js",
 	"today.both.instance": "instance: %s.mod.js",
 	"today.both.back":     "back    : Back to mode selection",
@@ -20,12 +22,14 @@ var En = cloneAndOverride(Default, map[string]string{
 	"today.new.instance": "instance : Instance mode (.mod.js)",
 	"today.new.back":     "back     : Back to mode selection",
 
+	// add
 	"add.prompt":   "New sketch name (empty Enter to go back): ",
 	"add.invalid":  "Invalid name",
 	"add.global":   "global   : Global mode (.js)",
 	"add.instance": "instance : Instance mode (.mod.js)",
 	"add.back":     "back     : Back to mode selection",
 
+	// build
 	"build.note":          "Note:",
 	"build.note.assets":   "  assets (images, videos, fonts…) not copied.",
 	"build.note.manual":   "  Please copy them manually, keeping structure.",
@@ -39,12 +43,27 @@ var En = cloneAndOverride(Default, map[string]string{
 	"build.quit":          "quit      : Quit",
 	"build.outdir.prompt": "Output directory (empty Enter for %s): ",
 
-	"record.list": "list        : Target list (%d)",
-	"record.help": "help        : Help",
-	"record.done": "done        : Start recording",
-	"record.back": "back        : Back",
-	"record.quit": "quit        : Quit",
+	// record options
+	"record.sketch":       "sketch      : %s",
+	"record.list":         "list        : Target list (%d)",
+	"record.fps":          "fps         : %g",
+	"record.total":        "total       : %d",
+	"record.start":        "start       : %d",
+	"record.codec":        "codec       : %s",
+	"record.crf":          "crf         : %d",
+	"record.cpuUsed":      "cpuUsed     : %s",
+	"record.g":            "g           : %d",
+	"record.pixelDensity": "pixelDensity: %g",
+	"record.p5Version":    "p5Version   : %s",
+	"record.p5Source":     "p5Source    : %s",
+	"record.timeout":      "timeout     : %d min (0=none)",
+	"record.maxFail":      "maxFail     : %d",
+	"record.help":         "help        : Help",
+	"record.done":         "done        : Start recording",
+	"record.back":         "back        : Back",
+	"record.quit":         "quit        : Quit",
 
+	// prompts
 	"record.prompt.fps":          "fps (current: %g): ",
 	"record.prompt.total":        "total (current: %d): ",
 	"record.prompt.start":        "start (current: %d): ",
@@ -62,6 +81,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"record.invalid.start":    "  invalid: must be an integer >= 0",
 	"record.invalid.p5Source": "  → Please specify one of cdn / local / auto",
 
+	// help
 	"record.help.title":        "record options:",
 	"record.help.fps":          "  fps           frames per second",
 	"record.help.total":        "  total         frames to record (number or formula like 60*30+140)",
@@ -77,6 +97,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"record.help.maxFail":      "  maxFail       max consecutive failures",
 	"record.help.press":        "Press Enter to return...",
 
+	// record progress / messages
 	"record.recording":       "Recording",
 	"record.finished":        "Done: %s",
 	"record.error":           "error: %v",
@@ -94,6 +115,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"record.frame":           "Frame %d/%d",
 	"record.ffmpeg.output":   "ffmpeg output:\n%s",
 
+	// sheet
 	"sheet.magick.notfound": "magick (ImageMagick) not found",
 	"sheet.no.targets":      "no targets",
 	"sheet.no.images":       "no images captured",
@@ -145,6 +167,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"sheet.help.parts": "/n   = n equal parts",
 	"sheet.help.press": "Press Enter to return...",
 
+	// capture / server errors
 	"capture.port.notset":     "record.port is not set",
 	"capture.server.fail":     "server failed to start",
 	"capture.server.exited":   "server exited",
@@ -155,6 +178,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"capture.canvas.size":     "canvas size",
 	"capture.viewport.error":  "viewport: %v",
 
+	// selector
 	"selector.back":        "back: Back to mode selection",
 	"selector.list.header": "Press Enter / Esc to return",
 
