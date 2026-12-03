@@ -16,6 +16,7 @@ import (
 
 	"github.com/chromedp/chromedp"
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordConfig, p5Version, p5Source string) {
@@ -27,11 +28,12 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 		return strings.ReplaceAll(p, "\\", "/")
 	}
 
-	log.Println("Recording")
-	log.Printf("  %s", pretty(sketchPath))
+	fmt.Println(language.T("record.recording"))
+	fmt.Printf("  %s\n", pretty(sketchPath))
 
 	if rec.Port == 0 {
-		log.Fatal("record.port is not set in config.json")
+		fmt.Fprintln(os.Stderr, language.T("record.port.notset"))
+		os.Exit(1)
 	}
 
 	args := []string{
@@ -48,7 +50,8 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 
 	cmd := exec.Command(os.Args[0], args...)
 	if err := cmd.Start(); err != nil {
-		log.Fatal(err)
+		fmt.Fprintf(os.Stderr, "%v\n", err)
+		os.Exit(1)
 	}
 	defer func() {
 		if cmd.Process != nil {
@@ -63,7 +66,9 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 
 	select {
 	case <-done:
-		log.Fatalf("recording server failed to start on port %d (port may already be in use)", rec.Port)
+		fmt.Fprintf(os.Stderr, language.T("record.server.fail"), rec.Port)
+		fmt.Fprintln(os.Stderr)
+		os.Exit(1)
 	case <-time.After(300 * time.Millisecond):
 	}
 
@@ -87,7 +92,9 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 		time.Sleep(250 * time.Millisecond)
 	}
 	if !ready {
-		log.Fatalf("recording server on port %d did not become ready", rec.Port)
+		fmt.Fprintf(os.Stderr, language.T("record.server.notready"), rec.Port)
+		fmt.Fprintln(os.Stderr)
+		os.Exit(1)
 	}
 
 	os.MkdirAll(cfg.OutDir, 0o755)
@@ -96,17 +103,17 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 		ext = "mp4"
 	}
 	base := strings.TrimSuffix(filepath.Base(sketchPath), filepath.Ext(sketchPath))
-	if strings.HasSuffix(base, ".mod") {
-		base = strings.TrimSuffix(base, ".mod")
-	}
+	base = strings.TrimSuffix(base, ".mod")
 	out := filepath.Join(cfg.OutDir, base+"_"+time.Now().Format("20060102_150405")+"."+ext)
 
-	log.Printf("  → %s", pretty(out))
+	fmt.Printf("  → %s\n", pretty(out))
 
 	if err := recordSketch(url, rec, out); err != nil {
-		log.Printf("error: %v", err)
+		fmt.Printf(language.T("record.error"), err)
+		fmt.Println()
 	} else {
-		log.Printf("終わり: %s", pretty(out))
+		fmt.Printf(language.T("record.finished"), pretty(out))
+		fmt.Println()
 	}
 }
 
@@ -138,7 +145,9 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 	allocCtx, cancelAlloc := chromedp.NewExecAllocator(ctx, opts...)
 	defer cancelAlloc()
 
-	taskCtx, cancelTask := chromedp.NewContext(allocCtx, chromedp.WithLogf(log.Printf))
+	taskCtx, cancelTask := chromedp.NewContext(allocCtx, chromedp.WithLogf(func(format string, args ...any) {
+		fmt.Printf(format, args...)
+	}))
 	defer cancelTask()
 
 	if err := chromedp.Do(taskCtx, chromedp.Navigate(url)); err != nil {
@@ -188,22 +197,27 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		return fmt.Errorf("canvas size zero")
 	}
 
-	log.Printf("  %d frames @ %gfps", rec.Total, rec.FPS)
-	log.Printf("  %s | CRF %d", strings.ToUpper(rec.Codec), rec.CRF)
-	log.Printf("  %dx%d (pixelDensity %g)", size.Width, size.Height, rec.PixelDensity)
+	fmt.Printf(language.T("record.frames.info"), rec.Total, rec.FPS)
+	fmt.Println()
+	fmt.Printf(language.T("record.codec.info"), strings.ToUpper(rec.Codec), rec.CRF)
+	fmt.Println()
+	fmt.Printf(language.T("record.size.info"), size.Width, size.Height, rec.PixelDensity)
+	fmt.Println()
 	if rec.Timeout > 0 {
-		log.Printf("  timeout: %d min", rec.Timeout)
+		fmt.Printf(language.T("record.timeout.info"), rec.Timeout)
+		fmt.Println()
 	} else {
-		log.Printf("  timeout: none")
+		fmt.Println(language.T("record.timeout.none"))
 	}
-	log.Printf("  maxFail: %d", rec.MaxFail)
+	fmt.Printf(language.T("record.maxfail.info"), rec.MaxFail)
+	fmt.Println()
 
 	if err := chromedp.Do(taskCtx, chromedp.EmulateViewport(int64(size.Width), int64(size.Height))); err != nil {
 		return fmt.Errorf("emulate viewport: %w", err)
 	}
 
 	if rec.Start > 0 {
-		fmt.Printf("  advancing 0/%d frames...", rec.Start)
+		fmt.Printf(language.T("record.advancing"), 0, rec.Start)
 		for i := 0; i < rec.Start; i++ {
 			if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
                 (() => {
@@ -221,7 +235,7 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 			}
 
 			if (i+1)%30 == 0 || i+1 == rec.Start {
-				fmt.Printf("\r  advancing %d/%d frames...", i+1, rec.Start)
+				fmt.Printf("\r"+language.T("record.advancing"), i+1, rec.Start)
 			}
 		}
 		fmt.Println()
@@ -323,7 +337,8 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		}
 
 		if i%30 == 0 || i == rec.Total-1 {
-			log.Printf("Frame %d/%d", i+1, rec.Total)
+			fmt.Printf(language.T("record.frame"), i+1, rec.Total)
+			fmt.Println()
 		}
 	}
 
@@ -331,7 +346,7 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 
 	err = ff.Wait()
 	if err != nil {
-		log.Printf("ffmpeg output:\n%s", ffmpegOut.String())
+		fmt.Printf(language.T("record.ffmpeg.output"), ffmpegOut.String())
 		return fmt.Errorf("ffmpeg: %w", err)
 	}
 

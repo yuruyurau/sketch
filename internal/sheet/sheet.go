@@ -2,7 +2,6 @@ package sheet
 
 import (
 	"fmt"
-	"log"
 	"math"
 	"os"
 	"os/exec"
@@ -11,29 +10,30 @@ import (
 	"time"
 
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/selector"
 )
 
 func SheetInteractive(cfg config.Config) {
 	if _, err := exec.LookPath("magick"); err != nil {
-		log.Println("magick (ImageMagick) not found")
+		fmt.Println(language.T("sheet.magick.notfound"))
 		return
 	}
 
 	for {
 		sketches := selector.SelectFiles(cfg.SketchDir)
 		if len(sketches) == 0 {
-			return // back → モード選択へ
+			return
 		}
 
 		opts := selectSheetOptions(sketches, cfg.SketchDir, cfg.Record.PixelDensity)
 		if opts == nil {
-			continue // back → スケッチ選択に戻る
+			continue
 		}
 
 		frames := parseFrames(opts.frames)
 		if len(frames) == 0 {
-			log.Println("no targets")
+			fmt.Println(language.T("sheet.no.targets"))
 			return
 		}
 
@@ -52,7 +52,8 @@ func SheetInteractive(cfg config.Config) {
 
 		tmpDir, err := os.MkdirTemp("", "sketch-sheet-")
 		if err != nil {
-			log.Fatal(err)
+			fmt.Fprintf(os.Stderr, "%v\n", err)
+			os.Exit(1)
 		}
 		defer os.RemoveAll(tmpDir)
 
@@ -68,12 +69,13 @@ func SheetInteractive(cfg config.Config) {
 			}
 			rel = filepath.ToSlash(rel)
 
-			fmt.Printf("[%d/%d] %s\n", i+1, len(sketches), rel)
+			fmt.Printf(language.T("sheet.progress"), i+1, len(sketches), rel)
+			fmt.Println()
 			os.Stdout.Sync()
 
 			pngs, err := captureSketchFrames(cfg, sketch, frames, tmpDir, pd)
 			if err != nil {
-				fmt.Printf("\r\033[K  error: %v\n", err)
+				fmt.Printf("\r\033[K"+language.T("sheet.capture.error")+"\n", err)
 				failedSketches++
 				continue
 			}
@@ -88,28 +90,28 @@ func SheetInteractive(cfg config.Config) {
 
 		fmt.Println()
 		if len(allPNGs) == 0 {
-			log.Println("no images captured")
+			fmt.Println(language.T("sheet.no.images"))
 			return
 		}
 
-		fmt.Printf("captured: %d / %d images", len(allPNGs), expected)
+		fmt.Printf(language.T("sheet.captured"), len(allPNGs), expected)
 		if failedSketches > 0 || captureErrors > 0 {
-			fmt.Printf("  (sketches failed: %d, frames missed: %d)", failedSketches, captureErrors)
+			fmt.Printf(language.T("sheet.failed.summary"), failedSketches, captureErrors)
 		}
 		fmt.Println()
 
 		if len(allPNGs) < expected {
-			log.Println("some captures failed (contact sheet will be incomplete)")
+			fmt.Println(language.T("sheet.incomplete"))
 		}
 
 		sheetDir := filepath.Join(cfg.SketchDir, "sheet")
 		os.MkdirAll(sheetDir, 0o755)
 		out := filepath.Join(sheetDir, "sheet-"+time.Now().Format("20060102_150405")+".png")
 		if err := makeContactSheet(allPNGs, out, tile, geometry, opts.background, opts.fill, opts.showLabel); err != nil {
-			log.Printf("montage error: %v", err)
+			fmt.Printf(language.T("sheet.montage.error")+"\n", err)
 			return
 		}
-		log.Printf("終わり: %s", config.DisplayPath(out))
+		fmt.Printf(language.T("sheet.finished")+"\n", config.DisplayPath(out))
 
 		return
 	}

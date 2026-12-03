@@ -9,6 +9,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/selector"
 )
 
@@ -80,9 +81,9 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 		}
 
 		infoLines := []string{
-			fmt.Sprintf("total  → %d", total),
-			fmt.Sprintf("frames → %d (%s)", len(frames), framesPreview),
-			fmt.Sprintf("layout → %s", layout),
+			language.T("sheet.total", total),
+			language.T("sheet.frames.info", len(frames), framesPreview),
+			language.T("sheet.layout", layout),
 			"",
 		}
 
@@ -92,19 +93,19 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			if err != nil {
 				rel = sketches[0]
 			}
-			topItem = fmt.Sprintf("sketch      : %s", filepath.ToSlash(rel))
+			topItem = language.T("sheet.sketch", filepath.ToSlash(rel))
 		} else if sketchCount > 1 {
-			topItem = fmt.Sprintf("list        : 対象一覧 (%d)", sketchCount)
+			topItem = language.T("sheet.list", sketchCount)
 		}
 
 		menuLines := []string{
-			fmt.Sprintf("frames      : %s", opts.frames),
-			fmt.Sprintf("pixelDensity: %g", opts.pixelDensity),
-			fmt.Sprintf("geometry    : %s", opts.geometry),
-			fmt.Sprintf("columns     : %s", columnsDisplay),
-			fmt.Sprintf("label       : %s", labelDisplay),
-			fmt.Sprintf("background  : %s", opts.background),
-			fmt.Sprintf("fill        : %s", opts.fill),
+			language.T("sheet.frames", opts.frames),
+			language.T("sheet.pixelDensity", opts.pixelDensity),
+			language.T("sheet.geometry", opts.geometry),
+			language.T("sheet.columns", columnsDisplay),
+			language.T("sheet.label", labelDisplay),
+			language.T("sheet.background", opts.background),
+			language.T("sheet.fill", opts.fill),
 		}
 
 		if topItem != "" {
@@ -112,10 +113,10 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 		}
 
 		menuLines = append(menuLines,
-			"help        : framesの書き方",
-			"done        : 始める",
-			"back        : 戻る",
-			"quit        : 終了",
+			language.T("sheet.help"),
+			language.T("sheet.done"),
+			language.T("sheet.back"),
+			language.T("sheet.quit"),
 		)
 
 		input := strings.Join(append(infoLines, menuLines...), "\n")
@@ -157,70 +158,70 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			continue
 
 		case "frames":
-			if v := selector.Prompt(fmt.Sprintf("frames (current: %s): ", opts.frames)); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.frames", opts.frames)); v != "" {
 				if isValidFrames(v) {
 					opts.frames = v
 				} else {
-					fmt.Println("invalid frames syntax (e.g. 0, 1..10, 0..100/5)")
+					fmt.Println(language.T("sheet.invalid.frames"))
 				}
 			}
 		case "pixelDensity":
-			if v := selector.Prompt(fmt.Sprintf("pixelDensity (current: %g): ", opts.pixelDensity)); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.pixelDensity", opts.pixelDensity)); v != "" {
 				f, err := strconv.ParseFloat(v, 64)
 				if err != nil || f <= 0 || f > 4 {
-					fmt.Println("pixelDensity must be > 0 and <= 4")
+					fmt.Println(language.T("sheet.invalid.pixelDensity"))
 				} else {
 					opts.pixelDensity = f
 				}
 			}
 		case "geometry":
-			if v := selector.Prompt(fmt.Sprintf("geometry (current: %s): ", opts.geometry)); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.geometry", opts.geometry)); v != "" {
 				if isValidGeometry(v) {
 					opts.geometry = v
 				} else {
-					fmt.Println("invalid geometry (e.g. 200x200+6+6)")
+					fmt.Println(language.T("sheet.invalid.geometry"))
 				}
 			}
 		case "columns":
-			if v := selector.Prompt("columns: "); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.columns")); v != "" {
 				clean := strings.TrimSuffix(strings.TrimSpace(v), "x")
 				if n, err := strconv.Atoi(clean); err == nil && n > 0 {
 					opts.columns = clean
 				} else {
-					fmt.Println("invalid columns (positive integer only)")
+					fmt.Println(language.T("sheet.invalid.columns"))
 				}
 			}
 		case "label":
 			opts.showLabel = !opts.showLabel
 		case "background":
-			if v := selector.Prompt("background (e.g. white, #111, gray): "); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.background")); v != "" {
 				if isValidColor(v) {
 					opts.background = v
 				} else {
-					fmt.Println("invalid color")
+					fmt.Println(language.T("sheet.invalid.color"))
 				}
 			}
 		case "fill":
-			if v := selector.Prompt("fill (label color, e.g. black, #eee): "); v != "" {
+			if v := selector.Prompt(language.T("sheet.prompt.fill")); v != "" {
 				if isValidColor(v) {
 					opts.fill = v
 				} else {
-					fmt.Println("invalid color")
+					fmt.Println(language.T("sheet.invalid.color"))
 				}
 			}
 		case "help":
 			fmt.Println()
-			fmt.Println("frames syntax:")
-			fmt.Println("  30              → frame 30")
-			fmt.Println("  1 5 10          → frames 1, 5, 10")
-			fmt.Println("  1..5            → frames 1,2,3,4,5")
-			fmt.Println("  0..10..2        → frames 0,2,4,6,8,10")
-			fmt.Println("  0..100/5        → 5 equal parts of 0..100")
+			fmt.Println(language.T("sheet.help.title"))
+			fmt.Println(language.T("sheet.help.ex1"))
+			fmt.Println(language.T("sheet.help.ex2"))
+			fmt.Println(language.T("sheet.help.ex3"))
+			fmt.Println(language.T("sheet.help.ex4"))
+			fmt.Println(language.T("sheet.help.ex5"))
 			fmt.Println()
-			fmt.Println("range = start..<end..step")
-			fmt.Println("/n   = n equal parts")
+			fmt.Println(language.T("sheet.help.range"))
+			fmt.Println(language.T("sheet.help.parts"))
 			fmt.Println()
-			fmt.Print("Press Enter to return...")
+			fmt.Print(language.T("sheet.help.press"))
 			bufio.NewReader(os.Stdin).ReadString('\n')
 		case "back":
 			return nil

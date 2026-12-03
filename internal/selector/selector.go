@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 func Prompt(msg string) string {
@@ -74,7 +76,7 @@ func SelectFile(sketchDir string) string {
 		return ""
 	}
 
-	input := "back: モード選択に戻る\n" + string(out)
+	input := language.T("selector.back") + "\n" + string(out)
 	selected := FzfSelect(input, []string{
 		"--layout", "reverse",
 		"--style", "minimal",
@@ -85,7 +87,7 @@ func SelectFile(sketchDir string) string {
 		"--cycle",
 	}, sketchDir)
 
-	if selected == "" || strings.TrimSpace(selected) == "back: モード選択に戻る" {
+	if selected == "" || strings.TrimSpace(selected) == language.T("selector.back") {
 		return ""
 	}
 
@@ -110,7 +112,7 @@ func SelectFiles(sketchDir string) []string {
 		return nil
 	}
 
-	input := "back: モード選択に戻る\n" + string(out)
+	input := language.T("selector.back") + "\n" + string(out)
 
 	selected := FzfSelect(input, []string{
 		"--multi",
@@ -130,14 +132,14 @@ func SelectFiles(sketchDir string) []string {
 
 	lines := strings.Split(selected, "\n")
 
-	if len(lines) == 1 && strings.TrimSpace(lines[0]) == "back: モード選択に戻る" {
+	if len(lines) == 1 && strings.TrimSpace(lines[0]) == language.T("selector.back") {
 		return nil
 	}
 
 	var paths []string
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		if line != "" && line != "back: モード選択に戻る" {
+		if line != "" && line != language.T("selector.back") {
 			paths = append(paths, filepath.Join(sketchDir, line))
 		}
 	}
@@ -183,10 +185,10 @@ func SelectByContent(sketchDir string, exact bool) (string, string) {
 		fzfArgs = append(fzfArgs, "--exact")
 	}
 
-	input := "back: モード選択に戻る\n" + string(out)
+	input := language.T("selector.back") + "\n" + string(out)
 	selected := FzfSelect(input, fzfArgs, sketchDir)
 
-	if selected == "" || strings.TrimSpace(selected) == "back: モード選択に戻る" {
+	if selected == "" || strings.TrimSpace(selected) == language.T("selector.back") {
 		return "", ""
 	}
 
@@ -219,6 +221,6 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		"--border-label-pos", "-3",
 		"--no-multi",
 		"--bind", "enter:abort,esc:abort",
-		"--header", "Press Enter / Esc to return",
+		"--header", language.T("selector.list.header"),
 	}, sketchDir)
 }

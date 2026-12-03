@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 type BrowserConfig struct {
@@ -44,6 +46,7 @@ type Config struct {
 	P5Version   string       `json:"p5Version"`
 	P5Source    string       `json:"p5Source"`
 	P5LocalPath string       `json:"p5LocalPath"`
+	Lang        string       `json:"lang"`
 }
 
 func ExpandPath(p string) string {
@@ -97,6 +100,8 @@ func LoadConfig() Config {
 	cfg.P5LocalPath = ExpandPath(cfg.P5LocalPath)
 	cfg.Server.Browser.Path = ExpandPath(cfg.Server.Browser.Path)
 	cfg.Record.Browser.Path = ExpandPath(cfg.Record.Browser.Path)
+
+	language.Set(cfg.Lang)
 
 	return cfg
 }

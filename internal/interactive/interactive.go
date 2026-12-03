@@ -14,6 +14,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/build"
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/editor"
+	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/record"
 	"github.com/yuruyurau/sketch/internal/selector"
 	"github.com/yuruyurau/sketch/internal/sheet"
@@ -24,16 +25,18 @@ func RunInteractive(cfg config.Config) {
 	os.MkdirAll(cfg.SketchDir, 0o755)
 
 	for {
-		modes := `today : 今日のスケッチを開く
-fuzzy : 内容のあいまい検索
-exact : 内容の完全一致検索
-file  : ファイル名検索
-add   : スケッチ作成
-record: 録画する
-build : ビルドする
-sheet : コンタクトシートを作る
-config: 設定ファイルを開く
-quit  : バイバイ`
+		modes := strings.Join([]string{
+			language.T("mode.today"),
+			language.T("mode.fuzzy"),
+			language.T("mode.exact"),
+			language.T("mode.file"),
+			language.T("mode.add"),
+			language.T("mode.record"),
+			language.T("mode.build"),
+			language.T("mode.sheet"),
+			language.T("mode.config"),
+			language.T("mode.quit"),
+		}, "\n")
 
 		selected := selector.FzfSelect(modes, []string{
 			"--prompt", "> ",
@@ -71,9 +74,11 @@ quit  : バイバイ`
 				path = modPath
 				isMod = true
 			case jsExists && modExists:
-				sel := selector.FzfSelect(`global  : `+today+`.js
-instance: `+today+`.mod.js
-back    : モード選択に戻る`, []string{
+				sel := selector.FzfSelect(strings.Join([]string{
+					language.T("today.both.global", today),
+					language.T("today.both.instance", today),
+					language.T("today.both.back"),
+				}, "\n"), []string{
 					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
@@ -94,9 +99,11 @@ back    : モード選択に戻る`, []string{
 					isMod = false
 				}
 			default:
-				sel := selector.FzfSelect(`global   : グローバルモード (.js)
-instance : インスタンスモード (.mod.js)
-back     : モード選択に戻る`, []string{
+				sel := selector.FzfSelect(strings.Join([]string{
+					language.T("today.new.global"),
+					language.T("today.new.instance"),
+					language.T("today.new.back"),
+				}, "\n"), []string{
 					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
@@ -121,7 +128,7 @@ back     : モード選択に戻る`, []string{
 			return
 
 		case "add":
-			fmt.Print("新しいスケッチ名 (空Enterで戻る): ")
+			fmt.Print(language.T("add.prompt"))
 			scanner := bufio.NewScanner(os.Stdin)
 			scanner.Scan()
 			name := strings.TrimSpace(scanner.Text())
@@ -145,14 +152,16 @@ back     : モード選択に戻る`, []string{
 			}
 
 			if strings.TrimSpace(base) == "" {
-				fmt.Println("無効な名前です")
+				fmt.Println(language.T("add.invalid"))
 				continue
 			}
 
 			if isMod == nil {
-				sel := selector.FzfSelect(`global   : グローバルモード (.js)
-instance : インスタンスモード (.mod.js)
-back     : モード選択に戻る`, []string{
+				sel := selector.FzfSelect(strings.Join([]string{
+					language.T("add.global"),
+					language.T("add.instance"),
+					language.T("add.back"),
+				}, "\n"), []string{
 					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
@@ -223,10 +232,12 @@ back     : モード選択に戻る`, []string{
 		case "config":
 			home, err := os.UserHomeDir()
 			if err != nil {
-				log.Fatal(err)
+				fmt.Fprintln(os.Stderr, err)
+				os.Exit(1)
 			}
 			configPath := filepath.Join(home, ".config", "sketch", "config.json")
 			editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "")
+			cfg = config.LoadConfig()
 
 		case "quit":
 			return
@@ -244,25 +255,25 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	if err != nil {
 		rel = jsPath
 	}
-	sketchLine := fmt.Sprintf("sketch    : %s", filepath.ToSlash(rel))
+	sketchLine := language.T("build.sketch", filepath.ToSlash(rel))
 
 	infoLines := []string{
-		"Note:",
-		"  assets (images, videos, fonts…) not copied.",
-		"  Please copy them manually, keeping structure.",
+		language.T("build.note"),
+		language.T("build.note.assets"),
+		language.T("build.note.manual"),
 		"",
-		"p5: " + p5Info,
+		language.T("build.p5", p5Info),
 		"",
 	}
 
 	menuLines := []string{
 		sketchLine,
-		"split     : HTML + JS (external p5)",
-		"single    : Single HTML (external p5)",
-		"inlined-p5: HTML + JS (inlined p5)",
-		"standalone: Standalone HTML (all inlined)",
-		"back      : 戻る",
-		"quit      : 終了",
+		language.T("build.split"),
+		language.T("build.single"),
+		language.T("build.inlined-p5"),
+		language.T("build.standalone"),
+		language.T("build.back"),
+		language.T("build.quit"),
 	}
 
 	input := strings.Join(append(infoLines, menuLines...), "\n")
@@ -302,7 +313,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 			defaultOut := filepath.Join(cfg.SketchDir, "dist")
 			defaultOutDisplay := config.DisplayPath(defaultOut)
 
-			outdir := selector.Prompt(fmt.Sprintf("出力ディレクトリ (空enterで %s): ", defaultOutDisplay))
+			outdir := selector.Prompt(language.T("build.outdir.prompt", defaultOutDisplay))
 			if outdir == "" {
 				outdir = defaultOut
 			} else {
@@ -389,28 +400,28 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			if err != nil {
 				rel = sketches[0]
 			}
-			options = append(options, fmt.Sprintf("sketch      : %s", filepath.ToSlash(rel)))
+			options = append(options, language.T("record.sketch", filepath.ToSlash(rel)))
 		default:
-			options = append(options, fmt.Sprintf("list        : 対象一覧 (%d)", len(sketches)))
+			options = append(options, language.T("record.list", len(sketches)))
 		}
 
 		options = append(options,
-			fmt.Sprintf("fps         : %g", rec.FPS),
-			fmt.Sprintf("total       : %d", rec.Total),
-			fmt.Sprintf("start       : %d", rec.Start),
-			fmt.Sprintf("codec       : %s", rec.Codec),
-			fmt.Sprintf("crf         : %d", rec.CRF),
-			fmt.Sprintf("cpuUsed     : %s", rec.CPUUsed),
-			fmt.Sprintf("g           : %d", rec.G),
-			fmt.Sprintf("pixelDensity: %g", rec.PixelDensity),
-			fmt.Sprintf("p5Version   : %s", p5Version),
-			fmt.Sprintf("p5Source    : %s", p5Source),
-			fmt.Sprintf("timeout     : %d min (0=none)", rec.Timeout),
-			fmt.Sprintf("maxFail     : %d", rec.MaxFail),
-			"help        : 使い方",
-			"done        : 録画を開始",
-			"back        : 戻る",
-			"quit        : 終了",
+			language.T("record.fps", rec.FPS),
+			language.T("record.total", rec.Total),
+			language.T("record.start", rec.Start),
+			language.T("record.codec", rec.Codec),
+			language.T("record.crf", rec.CRF),
+			language.T("record.cpuUsed", rec.CPUUsed),
+			language.T("record.g", rec.G),
+			language.T("record.pixelDensity", rec.PixelDensity),
+			language.T("record.p5Version", p5Version),
+			language.T("record.p5Source", p5Source),
+			language.T("record.timeout", rec.Timeout),
+			language.T("record.maxFail", rec.MaxFail),
+			language.T("record.help"),
+			language.T("record.done"),
+			language.T("record.back"),
+			language.T("record.quit"),
 		)
 
 		selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
@@ -435,97 +446,97 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			selector.ShowSketchList(sketches, sketchDir)
 			continue
 		case "fps":
-			if v := selector.Prompt(fmt.Sprintf("fps (現在: %g): ", rec.FPS)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.fps", rec.FPS)); v != "" {
 				if f, err := strconv.ParseFloat(v, 64); err == nil {
 					rec.FPS = f
 				}
 			}
 		case "total":
-			if v := selector.Prompt(fmt.Sprintf("total (現在: %d): ", rec.Total)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.total", rec.Total)); v != "" {
 				if i, err := util.EvalIntExpr(v); err == nil {
 					rec.Total = i
 				} else {
-					fmt.Printf("  invalid: %v\n", err)
+					fmt.Printf(language.T("record.invalid.total")+"\n", err)
 				}
 			}
 		case "start":
-			if v := selector.Prompt(fmt.Sprintf("start (現在: %d): ", rec.Start)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.start", rec.Start)); v != "" {
 				if i, err := strconv.Atoi(v); err == nil && i >= 0 {
 					rec.Start = i
 				} else {
-					fmt.Println("  invalid: must be an integer >= 0")
+					fmt.Println(language.T("record.invalid.start"))
 				}
 			}
 		case "codec":
-			if v := selector.Prompt(fmt.Sprintf("codec (現在: %s / vp9 or h264): ", rec.Codec)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.codec", rec.Codec)); v != "" {
 				rec.Codec = v
 			}
 		case "crf":
-			if v := selector.Prompt(fmt.Sprintf("crf (現在: %d): ", rec.CRF)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.crf", rec.CRF)); v != "" {
 				if i, err := strconv.Atoi(v); err == nil {
 					rec.CRF = i
 				}
 			}
 		case "cpuUsed":
-			if v := selector.Prompt(fmt.Sprintf("cpuUsed (現在: %s): ", rec.CPUUsed)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.cpuUsed", rec.CPUUsed)); v != "" {
 				rec.CPUUsed = v
 			}
 		case "g":
-			if v := selector.Prompt(fmt.Sprintf("g (現在: %d): ", rec.G)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.g", rec.G)); v != "" {
 				if i, err := strconv.Atoi(v); err == nil {
 					rec.G = i
 				}
 			}
 		case "pixelDensity":
-			if v := selector.Prompt(fmt.Sprintf("pixelDensity (現在: %g): ", rec.PixelDensity)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.pixelDensity", rec.PixelDensity)); v != "" {
 				if f, err := strconv.ParseFloat(v, 64); err == nil {
 					rec.PixelDensity = f
 				}
 			}
 		case "p5Version":
-			if v := selector.Prompt(fmt.Sprintf("p5Version (現在: %s): ", p5Version)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.p5Version", p5Version)); v != "" {
 				p5Version = v
 			}
 		case "p5Source":
-			if v := selector.Prompt(fmt.Sprintf("p5Source (現在: %s / cdn, local, auto): ", p5Source)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.p5Source", p5Source)); v != "" {
 				v = strings.ToLower(strings.TrimSpace(v))
 				switch v {
 				case "cdn", "local", "auto":
 					p5Source = v
 				default:
-					fmt.Println("  → cdn / local / auto のいずれかを指定してください")
+					fmt.Println(language.T("record.invalid.p5Source"))
 				}
 			}
 		case "timeout":
-			if v := selector.Prompt(fmt.Sprintf("timeout minutes (現在: %d, 0=none): ", rec.Timeout)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.timeout", rec.Timeout)); v != "" {
 				if i, err := strconv.Atoi(v); err == nil {
 					rec.Timeout = i
 				}
 			}
 		case "maxFail":
-			if v := selector.Prompt(fmt.Sprintf("maxFail (現在: %d): ", rec.MaxFail)); v != "" {
+			if v := selector.Prompt(language.T("record.prompt.maxFail", rec.MaxFail)); v != "" {
 				if i, err := strconv.Atoi(v); err == nil && i > 0 {
 					rec.MaxFail = i
 				}
 			}
 		case "help":
 			fmt.Println()
-			fmt.Println("record options:")
+			fmt.Println(language.T("record.help.title"))
 			fmt.Println()
-			fmt.Println("  fps           frames per second")
-			fmt.Println("  total         frames to record (number or formula like 60*30+140)")
-			fmt.Println("  start         starting frame (frames to skip from 0)")
-			fmt.Println("  codec         vp9 (webm) / h264 (mp4)")
-			fmt.Println("  crf           15-35 (vp9) / 18-28 (h264)")
-			fmt.Println("  cpuUsed       vp9 speed/quality tradeoff (0-5)")
-			fmt.Println("  g             keyframe interval")
-			fmt.Println("  pixelDensity  resolution multiplier")
-			fmt.Println("  p5Version     p5.js version")
-			fmt.Println("  p5Source      p5.js source (cdn / local / auto)")
-			fmt.Println("  timeout       timeout in minutes (0 = none)")
-			fmt.Println("  maxFail       max consecutive failures")
+			fmt.Println(language.T("record.help.fps"))
+			fmt.Println(language.T("record.help.total"))
+			fmt.Println(language.T("record.help.start"))
+			fmt.Println(language.T("record.help.codec"))
+			fmt.Println(language.T("record.help.crf"))
+			fmt.Println(language.T("record.help.cpuUsed"))
+			fmt.Println(language.T("record.help.g"))
+			fmt.Println(language.T("record.help.pixelDensity"))
+			fmt.Println(language.T("record.help.p5Version"))
+			fmt.Println(language.T("record.help.p5Source"))
+			fmt.Println(language.T("record.help.timeout"))
+			fmt.Println(language.T("record.help.maxFail"))
 			fmt.Println()
-			fmt.Print("Press Enter to return...")
+			fmt.Print(language.T("record.help.press"))
 			bufio.NewReader(os.Stdin).ReadString('\n')
 		case "done":
 			return &rec, p5Version, p5Source

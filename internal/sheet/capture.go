@@ -13,17 +13,18 @@ import (
 
 	"github.com/chromedp/chromedp"
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, outDir string, pixelDensity float64) ([]string, error) {
 	if len(frames) > 0 {
-		fmt.Printf("\r1/%d", len(frames))
+		fmt.Printf("\r"+language.T("sheet.frame.progress"), 1, len(frames))
 		os.Stdout.Sync()
 	}
 
 	rec := cfg.Record
 	if rec.Port == 0 {
-		return nil, fmt.Errorf("record.port is not set")
+		return nil, fmt.Errorf("%s", language.T("capture.port.notset"))
 	}
 
 	args := []string{
@@ -55,7 +56,7 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 
 	select {
 	case <-done:
-		return nil, fmt.Errorf("server failed to start")
+		return nil, fmt.Errorf("%s", language.T("capture.server.fail"))
 	case <-time.After(300 * time.Millisecond):
 	}
 
@@ -72,18 +73,18 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 		}
 		select {
 		case <-done:
-			return nil, fmt.Errorf("server exited")
+			return nil, fmt.Errorf("%s", language.T("capture.server.exited"))
 		default:
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
 	if !ready {
-		return nil, fmt.Errorf("server not ready")
+		return nil, fmt.Errorf("%s", language.T("capture.server.notready"))
 	}
 
 	chrome := rec.Browser.Path
 	if !config.FileExists(chrome) {
-		return nil, fmt.Errorf("chrome not found: %s", chrome)
+		return nil, fmt.Errorf(language.T("capture.chrome.notfound"), chrome)
 	}
 
 	ctx, cancel := context.WithCancel(context.Background())
@@ -106,7 +107,7 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 	defer cancelTask()
 
 	if err := chromedp.Do(taskCtx, chromedp.Navigate(url)); err != nil {
-		return nil, fmt.Errorf("navigate: %w", err)
+		return nil, fmt.Errorf(language.T("capture.navigate.error"), err)
 	}
 
 	var hasCanvas bool
@@ -120,7 +121,7 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 		time.Sleep(200 * time.Millisecond)
 	}
 	if !hasCanvas {
-		return nil, fmt.Errorf("canvas not found")
+		return nil, fmt.Errorf("%s", language.T("capture.canvas.notfound"))
 	}
 
 	if err := chromedp.Do(taskCtx, chromedp.Sleep(300*time.Millisecond)); err != nil {
@@ -146,23 +147,21 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
         })()
     `, pixelDensity)))
 	if err != nil || size.Width == 0 || size.Height == 0 {
-		return nil, fmt.Errorf("canvas size")
+		return nil, fmt.Errorf("%s", language.T("capture.canvas.size"))
 	}
 
 	if err := chromedp.Do(taskCtx, chromedp.EmulateViewport(int64(size.Width), int64(size.Height))); err != nil {
-		return nil, fmt.Errorf("viewport: %w", err)
+		return nil, fmt.Errorf(language.T("capture.viewport.error"), err)
 	}
 
 	baseName := strings.TrimSuffix(filepath.Base(sketchPath), filepath.Ext(sketchPath))
-	if strings.HasSuffix(baseName, ".mod") {
-		baseName = strings.TrimSuffix(baseName, ".mod")
-	}
+	baseName = strings.TrimSuffix(baseName, ".mod")
 
 	var captured []string
 	current := -1
 
 	for idx, target := range frames {
-		fmt.Printf("\r%d/%d", idx+1, len(frames))
+		fmt.Printf("\r"+language.T("sheet.frame.progress"), idx+1, len(frames))
 		os.Stdout.Sync()
 
 		for current < target {
