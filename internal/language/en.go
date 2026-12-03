@@ -157,4 +157,36 @@ var En = cloneAndOverride(Default, map[string]string{
 
 	"selector.back":        "back: Back to mode selection",
 	"selector.list.header": "Press Enter / Esc to return",
+
+	// build
+	"build.usage":                 "usage: sketch build [options] <file.js|file.mod.js>",
+	"build.notfound":              "not found: %s",
+	"build.bun.notfound":          "bun not found in PATH",
+	"build.bundling":              "bundling %s...",
+	"build.bun.failed":            "bun build failed: %v",
+	"build.copied":                "copied %s (global mode)",
+	"build.warning.remove.bundle": "warning: failed to remove temporary bundle.js: %v",
+	"build.done.single":           "done → %s (single file)",
+	"build.done.dir":              "done → %s/ (index.html + bundle.js)",
+	"build.bad.status":            "bad status: %s",
+	"build.p5.local.notfound":     "p5Source=local but p5LocalPath not found: %s",
+	"build.p5.copy.failed":        "failed to copy p5.min.js: %v",
+	"build.p5.auto.unavailable":   "p5Source=auto but neither CDN nor local p5 is available",
+
+	// server
+	"server.notfound":              "not found: %s",
+	"server.p5.info":               "p5: %s (source=%s)",
+	"server.press.quit":            "press q or Ctrl+C to quit",
+	"server.browser.failed":        "failed to open browser: %v",
+	"server.stopping":              "stopping server (PID %d) on port %d",
+	"server.port.inuse":            "port %d is already in use",
+	"server.p5.local.invalid":      "p5Source=local but p5LocalPath is invalid or not set",
+	"server.p5.unknown":            "unknown p5Source %q, using auto",
+	"server.p5.cdn.unreachable":    "CDN unreachable, using local p5",
+	"server.watcher.create.failed": "failed to create watcher: %v",
+	"server.watcher.add.failed":    "watcher add %s: %v",
+	"server.reload":                "reload: %s",
+	"server.watcher.error":         "watcher error: %v",
+	"server.browser.invalid.url":   "invalid or unsupported URL: %s",
+	"server.browser.start.failed":  "failed to start browser: %v",
 })

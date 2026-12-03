@@ -3,7 +3,6 @@ package server
 import (
 	"flag"
 	"fmt"
-	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -19,6 +18,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 func RunServer(cfg config.Config, noOpen bool) {
@@ -31,10 +31,12 @@ func RunServer(cfg config.Config, noOpen bool) {
 	for _, t := range targets {
 		abs, err := filepath.Abs(t)
 		if err != nil {
-			log.Fatal(err)
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 		if _, err := os.Stat(abs); err != nil {
-			log.Fatalf("not found: %s", t)
+			fmt.Fprintf(os.Stderr, language.T("server.notfound")+"\n", t)
+			os.Exit(1)
 		}
 		absTargets = append(absTargets, abs)
 	}
@@ -43,13 +45,13 @@ func RunServer(cfg config.Config, noOpen bool) {
 	go srv.Watch()
 
 	url := fmt.Sprintf("http://localhost:%d/", cfg.Server.Port)
-	log.Println(url)
-	log.Printf("p5: %s (source=%s)", cfg.P5Version, cfg.P5Source)
-	log.Println("press q or Ctrl+C to quit")
+	fmt.Println(url)
+	fmt.Printf(language.T("server.p5.info")+"\n", cfg.P5Version, cfg.P5Source)
+	fmt.Println(language.T("server.press.quit"))
 
 	if cfg.Server.OpenBrowser && !noOpen {
 		if err := openBrowser(url, cfg.Server.Browser.Path, cfg.Server.Browser.Args); err != nil {
-			log.Printf("failed to open browser: %v", err)
+			fmt.Printf(language.T("server.browser.failed")+"\n", err)
 		}
 	}
 
@@ -65,7 +67,7 @@ func RunServer(cfg config.Config, noOpen bool) {
 		}
 	}()
 	<-sig
-	log.Printf("stopping server (PID %d) on port %d", os.Getpid(), cfg.Server.Port)
+	fmt.Printf(language.T("server.stopping")+"\n", os.Getpid(), cfg.Server.Port)
 	srv.Close()
 }
 
@@ -102,7 +104,8 @@ func NewServer(cfg config.Config, targets []string) *Server {
 	addr := fmt.Sprintf("127.0.0.1:%d", cfg.Server.Port)
 	ln, err := net.Listen("tcp", addr)
 	if err != nil {
-		log.Fatalf("port %d is already in use", cfg.Server.Port)
+		fmt.Fprintf(os.Stderr, language.T("server.port.inuse")+"\n", cfg.Server.Port)
+		os.Exit(1)
 	}
 
 	mux := http.NewServeMux()
@@ -128,7 +131,7 @@ func (s *Server) resolveP5URL() string {
 		if s.localP5Path != "" {
 			return "/__p5.js"
 		}
-		log.Println("p5Source=local but p5LocalPath is invalid or not set")
+		fmt.Println(language.T("server.p5.local.invalid"))
 		return "/__p5.js"
 
 	case "cdn":
@@ -138,7 +141,7 @@ func (s *Server) resolveP5URL() string {
 		fallthrough
 	default:
 		if source != "auto" {
-			log.Printf("unknown p5Source %q, using auto", source)
+			fmt.Printf(language.T("server.p5.unknown")+"\n", source)
 		}
 		if s.localP5Path == "" {
 			return cdn
@@ -152,7 +155,7 @@ func (s *Server) resolveP5URL() string {
 		if ok {
 			return cdn
 		}
-		log.Println("CDN unreachable, using local p5")
+		fmt.Println(language.T("server.p5.cdn.unreachable"))
 		return "/__p5.js"
 	}
 }
@@ -199,7 +202,6 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 	upath := r.URL.Path
 	_, hasRaw := r.URL.Query()["raw"]
 
-	// メインのスケッチかどうか判定
 	isMainSketch := false
 	var mainPath string
 	if !hasRaw {
@@ -223,12 +225,10 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// メインスケッチでも、モジュール/script として要求されている場合はラップしない
 	if isMainSketch {
 		secFetchDest := r.Header.Get("Sec-Fetch-Dest")
 		accept := r.Header.Get("Accept")
 
-		// ページとして開かれた場合のみラップ
 		if secFetchDest != "script" && secFetchDest != "empty" &&
 			!strings.Contains(accept, "javascript") {
 			s.serveWrapped(w, mainPath)
@@ -236,7 +236,6 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	// それ以外（import された utils.js など）は必ず生の JS として返す
 	filePath := filepath.Join(s.root, filepath.Clean(strings.TrimPrefix(upath, "/")))
 	if !strings.HasPrefix(filepath.Clean(filePath), filepath.Clean(s.root)) {
 		http.NotFound(w, r)
@@ -254,10 +253,8 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) serveWrapped(w http.ResponseWriter, jsPath string) {
-	// ?raw を付けることで handleRequest 側でラッピングを回避し、生の JS を返す
 	src := "/" + filepath.Base(jsPath) + "?raw&t=" + fmt.Sprint(time.Now().UnixNano())
 
-	// .mod.js は type="module" で読み込む
 	scriptTag := `<script src="%s"></script>`
 	if strings.HasSuffix(filepath.Base(jsPath), ".mod.js") {
 		scriptTag = `<script type="module" src="%s"></script>`
@@ -312,14 +309,14 @@ es.onmessage = () => location.reload();
 func (s *Server) Watch() {
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
-		log.Printf("failed to create watcher: %v", err)
+		fmt.Printf(language.T("server.watcher.create.failed")+"\n", err)
 		return
 	}
 	defer watcher.Close()
 
 	for _, t := range s.targets {
 		if err := watcher.Add(t); err != nil {
-			log.Printf("watcher add %s: %v", t, err)
+			fmt.Printf(language.T("server.watcher.add.failed")+"\n", t, err)
 			continue
 		}
 		if info, err := os.Stat(t); err == nil && info.IsDir() {
@@ -347,14 +344,14 @@ func (s *Server) Watch() {
 					timer.Stop()
 				}
 				timer = time.AfterFunc(50*time.Millisecond, func() {
-					log.Println("reload:", filepath.Base(ev.Name))
+					fmt.Printf(language.T("server.reload")+"\n", filepath.Base(ev.Name))
 					s.broadcastReload()
 				})
 
 				if ev.Op&(fsnotify.Rename|fsnotify.Remove) != 0 {
 					time.Sleep(10 * time.Millisecond)
 					if err := watcher.Add(ev.Name); err != nil {
-						// log.Printf("re-add watcher: %v", err)
+						// silent
 					}
 				}
 			}
@@ -362,7 +359,7 @@ func (s *Server) Watch() {
 			if !ok {
 				return
 			}
-			log.Printf("watcher error: %v", err)
+			fmt.Printf(language.T("server.watcher.error")+"\n", err)
 		}
 	}
 }
@@ -370,7 +367,7 @@ func (s *Server) Watch() {
 func openBrowser(rawURL, path string, args []string) error {
 	parsed, err := url.Parse(rawURL)
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") {
-		return fmt.Errorf("invalid or unsupported URL: %s", rawURL)
+		return fmt.Errorf(language.T("server.browser.invalid.url"), rawURL)
 	}
 
 	var cmd *exec.Cmd
@@ -392,7 +389,7 @@ func openBrowser(rawURL, path string, args []string) error {
 	}
 
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("failed to start browser: %w", err)
+		return fmt.Errorf(language.T("server.browser.start.failed"), err)
 	}
 
 	go func() {

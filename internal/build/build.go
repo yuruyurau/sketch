@@ -4,7 +4,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log"
 	"net/http"
 	"os"
 	"os/exec"
@@ -13,6 +12,7 @@ import (
 	"time"
 
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 )
 
 func RunBuild(cfg config.Config, args []string) {
@@ -22,34 +22,40 @@ func RunBuild(cfg config.Config, args []string) {
 	inlineP5 := fs.Bool("inline-p5", false, "inline p5.js into the HTML")
 
 	if err := fs.Parse(args); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	remaining := fs.Args()
 	if len(remaining) == 0 {
-		log.Fatal("usage: sketch build [options] <file.js|file.mod.js>")
+		fmt.Fprintln(os.Stderr, language.T("build.usage"))
+		os.Exit(1)
 	}
 
 	jsPath := remaining[0]
 	abs, err := filepath.Abs(jsPath)
 	if err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 	if _, err := os.Stat(abs); err != nil {
-		log.Fatalf("not found: %s", jsPath)
+		fmt.Fprintf(os.Stderr, language.T("build.notfound")+"\n", jsPath)
+		os.Exit(1)
 	}
 
 	isModule := strings.HasSuffix(filepath.Base(abs), ".mod.js")
 
 	if err := os.MkdirAll(*outdir, 0o755); err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	bundlePath := filepath.Join(*outdir, "bundle.js")
 
 	if isModule {
 		if _, err := exec.LookPath("bun"); err != nil {
-			log.Fatal("bun not found in PATH")
+			fmt.Fprintln(os.Stderr, language.T("build.bun.notfound"))
+			os.Exit(1)
 		}
 
 		bunArgs := []string{
@@ -66,44 +72,50 @@ func RunBuild(cfg config.Config, args []string) {
 		cmd.Stdout = os.Stdout
 		cmd.Stderr = os.Stderr
 
-		log.Printf("bundling %s...", filepath.Base(abs))
+		fmt.Printf(language.T("build.bundling")+"\n", filepath.Base(abs))
 		if err := cmd.Run(); err != nil {
-			log.Fatalf("bun build failed: %v", err)
+			fmt.Fprintf(os.Stderr, language.T("build.bun.failed")+"\n", err)
+			os.Exit(1)
 		}
 	} else {
 		if err := copyFile(abs, bundlePath); err != nil {
-			log.Fatal(err)
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		log.Printf("copied %s (global mode)", filepath.Base(abs))
+		fmt.Printf(language.T("build.copied")+"\n", filepath.Base(abs))
 	}
 
 	p5Content, p5Src, err := resolveP5ForBuild(cfg, *outdir, *inlineP5)
 	if err != nil {
-		log.Fatal(err)
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
 	}
 
 	var html string
 	if *single {
 		bundleContent, err := os.ReadFile(bundlePath)
 		if err != nil {
-			log.Fatal(err)
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
 		html = generateHTML(p5Content, p5Src, string(bundleContent), "", isModule, *inlineP5, true)
 		if err := os.Remove(bundlePath); err != nil {
-			log.Printf("warning: failed to remove temporary bundle.js: %v", err)
+			fmt.Printf(language.T("build.warning.remove.bundle")+"\n", err)
 		}
 		htmlPath := filepath.Join(*outdir, "index.html")
 		if err := os.WriteFile(htmlPath, []byte(html), 0o644); err != nil {
-			log.Fatal(err)
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		log.Printf("done → %s (single file)", config.DisplayPath(htmlPath))
+		fmt.Printf(language.T("build.done.single")+"\n", config.DisplayPath(htmlPath))
 	} else {
 		html = generateHTML(p5Content, p5Src, "", "bundle.js", isModule, *inlineP5, false)
 		htmlPath := filepath.Join(*outdir, "index.html")
 		if err := os.WriteFile(htmlPath, []byte(html), 0o644); err != nil {
-			log.Fatal(err)
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
 		}
-		log.Printf("done → %s/ (index.html + bundle.js)", config.DisplayPath(*outdir))
+		fmt.Printf(language.T("build.done.dir")+"\n", config.DisplayPath(*outdir))
 	}
 }
 
@@ -140,7 +152,7 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 			}
 			defer resp.Body.Close()
 			if resp.StatusCode != 200 {
-				return "", fmt.Errorf("bad status: %s", resp.Status)
+				return "", fmt.Errorf(language.T("build.bad.status"), resp.Status)
 			}
 			data, fetchErr = io.ReadAll(resp.Body)
 		} else {
@@ -156,7 +168,7 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 	switch source {
 	case "local":
 		if !useLocal {
-			return "", "", fmt.Errorf("p5Source=local but p5LocalPath not found: %s", cfg.P5LocalPath)
+			return "", "", fmt.Errorf(language.T("build.p5.local.notfound"), cfg.P5LocalPath)
 		}
 		if inline {
 			c, err := fetch(localPath, false)
@@ -164,7 +176,7 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 		}
 		dst := filepath.Join(outdir, "p5.min.js")
 		if err := copyFile(localPath, dst); err != nil {
-			return "", "", fmt.Errorf("failed to copy p5.min.js: %w", err)
+			return "", "", fmt.Errorf(language.T("build.p5.copy.failed"), err)
 		}
 		return "", "./p5.min.js", nil
 
@@ -190,11 +202,11 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 			}
 			dst := filepath.Join(outdir, "p5.min.js")
 			if err := copyFile(localPath, dst); err != nil {
-				return "", "", fmt.Errorf("failed to copy p5.min.js: %w", err)
+				return "", "", fmt.Errorf(language.T("build.p5.copy.failed"), err)
 			}
 			return "", "./p5.min.js", nil
 		}
-		return "", "", fmt.Errorf("p5Source=auto but neither CDN nor local p5 is available")
+		return "", "", fmt.Errorf("%s", language.T("build.p5.auto.unavailable"))
 
 	default:
 		if inline {
