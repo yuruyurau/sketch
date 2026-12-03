@@ -196,3 +196,29 @@ func SelectByContent(sketchDir string, exact bool) (string, string) {
 	}
 	return filepath.Join(sketchDir, parts[0]), parts[1]
 }
+
+func ShowSketchList(sketches []string, sketchDir string) {
+	var buf strings.Builder
+	for _, s := range sketches {
+		rel, err := filepath.Rel(sketchDir, s)
+		if err != nil {
+			rel = s
+		}
+		buf.WriteString(filepath.ToSlash(rel))
+		buf.WriteByte('\n')
+	}
+
+	_ = FzfSelect(buf.String(), []string{
+		"--prompt", "> ",
+		"--layout", "reverse",
+		"--style", "minimal",
+		"--margin", "1,7",
+		"--height", "60%",
+		"--border",
+		"--border-label", "**sketch**",
+		"--border-label-pos", "-3",
+		"--no-multi",
+		"--bind", "enter:abort,esc:abort",
+		"--header", "Press Enter / Esc to return",
+	}, sketchDir)
+}

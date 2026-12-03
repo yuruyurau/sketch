@@ -199,7 +199,7 @@ back     : モード選択に戻る`, []string{
 			if len(sketches) == 0 {
 				continue
 			}
-			rec, p5Version, p5Source := SelectRecordOptions(cfg.Record, cfg.P5Version, cfg.P5Source)
+			rec, p5Version, p5Source := SelectRecordOptions(sketches, cfg.SketchDir, cfg.Record, cfg.P5Version, cfg.P5Source)
 			if rec == nil {
 				continue
 			}
@@ -364,10 +364,24 @@ func resolveP5Display(cfg config.Config) string {
 	}
 }
 
-func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (*config.RecordConfig, string, string) {
+func SelectRecordOptions(sketches []string, sketchDir string, base config.RecordConfig, p5Version, p5Source string) (*config.RecordConfig, string, string) {
 	rec := base
 	for {
-		options := []string{
+		var options []string
+
+		switch len(sketches) {
+		case 0:
+		case 1:
+			rel, err := filepath.Rel(sketchDir, sketches[0])
+			if err != nil {
+				rel = sketches[0]
+			}
+			options = append(options, fmt.Sprintf("sketch      : %s", filepath.ToSlash(rel)))
+		default:
+			options = append(options, fmt.Sprintf("list        : 対象一覧 (%d)", len(sketches)))
+		}
+
+		options = append(options,
 			fmt.Sprintf("fps         : %g", rec.FPS),
 			fmt.Sprintf("total       : %d", rec.Total),
 			fmt.Sprintf("start       : %d", rec.Start),
@@ -384,7 +398,8 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			"done        : 録画を開始",
 			"back        : 戻る",
 			"quit        : 終了",
-		}
+		)
+
 		selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
 			"--prompt", "> ",
 			"--layout", "reverse",
@@ -394,13 +409,18 @@ func SelectRecordOptions(base config.RecordConfig, p5Version, p5Source string) (
 			"--border",
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
-			"--color", "label:italic",
 		}, "")
 		if selected == "" {
 			return nil, "", ""
 		}
 		key := strings.TrimSpace(strings.Split(selected, ":")[0])
+
 		switch key {
+		case "sketch":
+			continue
+		case "list":
+			selector.ShowSketchList(sketches, sketchDir)
+			continue
 		case "fps":
 			if v := selector.Prompt(fmt.Sprintf("fps (現在: %g): ", rec.FPS)); v != "" {
 				if f, err := strconv.ParseFloat(v, 64); err == nil {

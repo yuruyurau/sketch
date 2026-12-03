@@ -3,10 +3,8 @@ package sheet
 import (
 	"bufio"
 	"fmt"
-	"log"
 	"math"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -115,8 +113,8 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 
 		menuLines = append(menuLines,
 			"help        : framesの書き方",
-			"back        : 戻る",
 			"done        : 始める",
+			"back        : 戻る",
 			"quit        : 終了",
 		)
 
@@ -155,7 +153,7 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			continue
 
 		case "list":
-			showListWithLess(sketches, sketchDir)
+			selector.ShowSketchList(sketches, sketchDir)
 			continue
 
 		case "frames":
@@ -229,33 +227,6 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 		case "done":
 			return opts
 		}
-	}
-}
-
-func showListWithLess(sketches []string, sketchDir string) {
-	var buf strings.Builder
-	for _, s := range sketches {
-		rel, err := filepath.Rel(sketchDir, s)
-		if err != nil {
-			rel = s
-		}
-		buf.WriteString(filepath.ToSlash(rel))
-		buf.WriteByte('\n')
-	}
-
-	less := exec.Command("less", "-P", "Press 'q' to return")
-	less.Stdin = strings.NewReader(buf.String())
-	less.Stdout = os.Stdout
-	less.Stderr = os.Stderr
-
-	term := os.Getenv("TERM")
-	if term == "" || term == "dumb" {
-		less.Env = append(os.Environ(), "TERM=xterm-256color")
-	}
-
-	if err := less.Run(); err != nil {
-		fmt.Print(buf.String())
-		log.Println("(install less for pager support)")
 	}
 }
 
