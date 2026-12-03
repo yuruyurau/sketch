@@ -240,6 +240,12 @@ back     : モード選択に戻る`, []string{
 func RunBuildInteractive(cfg config.Config, jsPath string) {
 	p5Info := resolveP5Display(cfg)
 
+	rel, err := filepath.Rel(cfg.SketchDir, jsPath)
+	if err != nil {
+		rel = jsPath
+	}
+	sketchLine := fmt.Sprintf("sketch    : %s", filepath.ToSlash(rel))
+
 	infoLines := []string{
 		"Note:",
 		"  assets (images, videos, fonts…) not copied.",
@@ -250,6 +256,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	}
 
 	menuLines := []string{
+		sketchLine,
 		"split     : HTML + JS (external p5)",
 		"single    : Single HTML (external p5)",
 		"inlined-p5: HTML + JS (inlined p5)",
@@ -260,56 +267,62 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 
 	input := strings.Join(append(infoLines, menuLines...), "\n")
 
-	selected := selector.FzfSelect(input, []string{
-		"--prompt", "> ",
-		"--layout", "reverse",
-		"--style", "minimal",
-		"--margin", "1,7",
-		"--height", "18",
-		"--border",
-		"--border-label", "**sketch**",
-		"--border-label-pos", "-3",
-		"--color", "label:italic",
-		"--header-lines", strconv.Itoa(len(infoLines)),
-		"--color", "header:-1",
-	}, "")
+	for {
+		selected := selector.FzfSelect(input, []string{
+			"--prompt", "> ",
+			"--layout", "reverse",
+			"--style", "minimal",
+			"--margin", "1,7",
+			"--height", "19",
+			"--border",
+			"--border-label", "**sketch**",
+			"--border-label-pos", "-3",
+			"--color", "label:italic",
+			"--header-lines", strconv.Itoa(len(infoLines)),
+			"--color", "header:-1",
+		}, "")
 
-	if selected == "" {
-		return
+		if selected == "" {
+			return
+		}
+
+		key := strings.TrimSpace(strings.Split(selected, ":")[0])
+
+		switch key {
+		case "sketch":
+			continue
+		case "back":
+			return
+		case "quit":
+			os.Exit(0)
+		default:
+			single := key == "single" || key == "standalone"
+			inlineP5 := key == "inlined-p5" || key == "standalone"
+
+			defaultOut := filepath.Join(cfg.SketchDir, "dist")
+			defaultOutDisplay := config.DisplayPath(defaultOut)
+
+			outdir := selector.Prompt(fmt.Sprintf("出力ディレクトリ (空enterで %s): ", defaultOutDisplay))
+			if outdir == "" {
+				outdir = defaultOut
+			} else {
+				outdir = config.ExpandPath(outdir)
+			}
+
+			args := []string{}
+			if single {
+				args = append(args, "--single")
+			}
+			if inlineP5 {
+				args = append(args, "--inline-p5")
+			}
+			args = append(args, "--outdir", outdir)
+			args = append(args, jsPath)
+
+			build.RunBuild(cfg, args)
+			return
+		}
 	}
-	key := strings.TrimSpace(strings.Split(selected, ":")[0])
-
-	if key == "back" {
-		return
-	}
-	if key == "quit" {
-		os.Exit(0)
-	}
-
-	single := key == "single" || key == "standalone"
-	inlineP5 := key == "inlined-p5" || key == "standalone"
-
-	defaultOut := filepath.Join(cfg.SketchDir, "dist")
-	defaultOutDisplay := config.DisplayPath(defaultOut)
-
-	outdir := selector.Prompt(fmt.Sprintf("出力ディレクトリ (空enterで %s): ", defaultOutDisplay))
-	if outdir == "" {
-		outdir = defaultOut
-	} else {
-		outdir = config.ExpandPath(outdir)
-	}
-
-	args := []string{}
-	if single {
-		args = append(args, "--single")
-	}
-	if inlineP5 {
-		args = append(args, "--inline-p5")
-	}
-	args = append(args, "--outdir", outdir)
-	args = append(args, jsPath)
-
-	build.RunBuild(cfg, args)
 }
 
 func resolveP5Display(cfg config.Config) string {
@@ -405,7 +418,7 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "3,7",
-			"--height", "26",
+			"--height", "27",
 			"--border",
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
