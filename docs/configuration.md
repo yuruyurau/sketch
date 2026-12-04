@@ -92,7 +92,7 @@ To use a local file:
 | `sketchDir`   | Directory for sketches                                                                                                                     | `"~/Documents/sketches"`        |
 | `outDir`      | Output directory for recordings                                                                                                            | `"~/Documents/sketches/record"` |
 | `lang`        | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                        | unset (Default)                 |
-| `fzfSort`     | Sort order for file search<br>`mtime+` (newest first) / `mtime-` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order | `"default"`                     |
+| `fzfSort`     | Sort order for file search<br>`mtime-` (newest first) / `mtime+` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order | `"default"`                     |
 
 ### Server Settings (`server`)
 

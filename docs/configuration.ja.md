@@ -92,7 +92,7 @@ Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sk
 | `sketchDir`   | スケッチを保存するディレクトリ                                                                                         | `"~/Documents/sketches"`        |
 | `outDir`      | 録画ファイルの出力先                                                                                                   | `"~/Documents/sketches/record"` |
 | `lang`        | UI の言語<br>`"en"` / `"ja"`<br>未指定 / 空 / その他 → Default（default.go）                                           | 未指定（Default）               |
-| `fzfSort`     | file 検索の並び順<br>`mtime+`（新しい順） / `mtime-` / `name+` / `name-`<br>未指定 / `""` / `"default"` は fd の出力順 | `"default"`                     |
+| `fzfSort`     | file 検索の並び順<br>`mtime-`（新しい順） / `mtime+` / `name+` / `name-`<br>未指定 / `""` / `"default"` は fd の出力順 | `"default"`                     |
 
 ### サーバー設定 (`server`)
 
