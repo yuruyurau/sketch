@@ -192,7 +192,7 @@ func RunInteractive(cfg config.Config) {
 			return
 
 		case "file":
-			if path := selector.SelectFile(cfg.SketchDir); path != "" {
+			if path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort); path != "" {
 				editor.StartServerAndEdit(cfg, path, "")
 				return
 			}
@@ -206,7 +206,7 @@ func RunInteractive(cfg config.Config) {
 			continue
 
 		case "record":
-			sketches := selector.SelectFiles(cfg.SketchDir)
+			sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort)
 			if len(sketches) == 0 {
 				continue
 			}
@@ -220,7 +220,7 @@ func RunInteractive(cfg config.Config) {
 			continue
 
 		case "build":
-			path := selector.SelectFile(cfg.SketchDir)
+			path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort)
 			if path == "" {
 				continue
 			}

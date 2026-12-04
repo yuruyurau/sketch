@@ -7,7 +7,9 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strings"
+	"time"
 
 	"github.com/yuruyurau/sketch/internal/language"
 )
@@ -59,7 +61,45 @@ func FzfSelect(input string, extraArgs []string, dir string) string {
 	return strings.TrimSpace(lines[0])
 }
 
-func SelectFile(sketchDir string) string {
+func sortFiles(dir string, lines []string, fzfSort string) {
+	if fzfSort == "" {
+		return
+	}
+
+	descending := strings.HasSuffix(fzfSort, "-")
+	key := strings.TrimSuffix(strings.TrimSuffix(fzfSort, "+"), "-")
+
+	sort.SliceStable(lines, func(i, j int) bool {
+		a, b := lines[i], lines[j]
+		less := false
+
+		switch key {
+		case "name":
+			less = a < b
+		case "mtime":
+			ta := fileMtime(dir, a)
+			tb := fileMtime(dir, b)
+			less = ta.Before(tb)
+		default:
+			return false
+		}
+
+		if descending {
+			return !less
+		}
+		return less
+	})
+}
+
+func fileMtime(dir, rel string) time.Time {
+	info, err := os.Stat(filepath.Join(dir, rel))
+	if err != nil {
+		return time.Time{}
+	}
+	return info.ModTime()
+}
+
+func SelectFile(sketchDir, fzfSort string) string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
@@ -76,8 +116,13 @@ func SelectFile(sketchDir string) string {
 		return ""
 	}
 
-	input := language.T("selector.back") + "\n" + string(out)
-	selected := FzfSelect(input, []string{
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	sortFiles(sketchDir, lines, fzfSort)
+
+	back := language.T("selector.back")
+	input := back + "\n" + strings.Join(lines, "\n")
+
+	fzfArgs := []string{
 		"--layout", "reverse",
 		"--style", "minimal",
 		"--margin", "4,7",
@@ -85,16 +130,21 @@ func SelectFile(sketchDir string) string {
 		"--preview-window", "hidden,border,right,60%",
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
 		"--cycle",
-	}, sketchDir)
+	}
+	if fzfSort != "" {
+		fzfArgs = append(fzfArgs, "--no-sort", "--tiebreak", "index")
+	}
 
-	if selected == "" || strings.TrimSpace(selected) == language.T("selector.back") {
+	selected := FzfSelect(input, fzfArgs, sketchDir)
+
+	if selected == "" || strings.TrimSpace(selected) == back {
 		return ""
 	}
 
 	return filepath.Join(sketchDir, selected)
 }
 
-func SelectFiles(sketchDir string) []string {
+func SelectFiles(sketchDir, fzfSort string) []string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
@@ -112,9 +162,13 @@ func SelectFiles(sketchDir string) []string {
 		return nil
 	}
 
-	input := language.T("selector.back") + "\n" + string(out)
+	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
+	sortFiles(sketchDir, lines, fzfSort)
 
-	selected := FzfSelect(input, []string{
+	back := language.T("selector.back")
+	input := back + "\n" + strings.Join(lines, "\n")
+
+	fzfArgs := []string{
 		"--multi",
 		"--layout", "reverse",
 		"--style", "minimal",
@@ -124,22 +178,27 @@ func SelectFiles(sketchDir string) []string {
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
 		"--cycle",
 		"--prompt", "> ",
-	}, sketchDir)
+	}
+	if fzfSort != "" {
+		fzfArgs = append(fzfArgs, "--no-sort", "--tiebreak", "index")
+	}
+
+	selected := FzfSelect(input, fzfArgs, sketchDir)
 
 	if selected == "" {
 		return nil
 	}
 
-	lines := strings.Split(selected, "\n")
+	lines = strings.Split(selected, "\n")
 
-	if len(lines) == 1 && strings.TrimSpace(lines[0]) == language.T("selector.back") {
+	if len(lines) == 1 && strings.TrimSpace(lines[0]) == back {
 		return nil
 	}
 
 	var paths []string
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		if line != "" && line != language.T("selector.back") {
+		if line != "" && line != back {
 			paths = append(paths, filepath.Join(sketchDir, line))
 		}
 	}

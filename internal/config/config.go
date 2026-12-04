@@ -47,6 +47,7 @@ type Config struct {
 	P5Source    string       `json:"p5Source"`
 	P5LocalPath string       `json:"p5LocalPath"`
 	Lang        string       `json:"lang"`
+	FzfSort     string       `json:"fzfSort"`
 }
 
 func ExpandPath(p string) string {

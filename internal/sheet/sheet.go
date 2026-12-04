@@ -21,7 +21,7 @@ func SheetInteractive(cfg config.Config) {
 	}
 
 	for {
-		sketches := selector.SelectFiles(cfg.SketchDir)
+		sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort)
 		if len(sketches) == 0 {
 			return
 		}
