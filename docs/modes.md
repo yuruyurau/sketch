@@ -46,7 +46,7 @@ Opens today’s sketch (`YYYY-MM-DD.js` or `YYYY-MM-DD.mod.js`).
 - Cursor opens at the matching line (content search modes)
 - The first option is `back:` (select it or press Esc to return to mode selection)
 - Sketches listed in `.ignore` / `.gitignore` are excluded
-- File search order can be set with `fzfSort` in config (`mtime+` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.
+- File search order can be set with `fzfSort` in config (`mtime-` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.
 
 ## add
 

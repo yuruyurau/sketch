@@ -158,6 +158,26 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 - `.gitignore`（または `.ignore`）がある場合は除外に使われます（Git リポジトリ外でも有効）。
 - `file` は `fd` でファイルを列挙します。並び順は config の `fzfSort` で指定できます（`mtime+` / `mtime-` / `name+` / `name-`）。未指定 / `""` / `"default"` は従来通りです。
 
+### fzf の検索構文
+
+fzf はデフォルトで拡張検索モードです。スペース区切りは AND になります。
+
+| 入力              | 意味                   | 例                                 |
+| ----------------- | ---------------------- | ---------------------------------- |
+| `foo`             | ファジーマッチ         | `skch` → sketch                    |
+| `'foo`            | 完全一致（部分文字列） | `'sket` → sketch を含む行          |
+| `'foo'`           | 単語境界での完全一致   | `'main'` → 独立した main           |
+| `^foo`            | 前方一致               | `^src` → src で始まる              |
+| `foo$`            | 後方一致               | `.md$` → .md で終わる              |
+| `=foo`            | 行全体の完全一致       | `=sketch` → 行が完全に sketch だけ |
+| `!foo`            | 除外                   | `!test` → test を含まない          |
+| `!^foo` / `!foo$` | 前方/後方の除外        | `!^tmp` → tmp で始まらない         |
+
+- `|` は OR。例: `^src \| ^lib` や `md$ \| txt$`
+- exact モード（`--exact`）ではデフォルトが完全一致になり、`'` を付けるとファジーに戻ります。
+
+詳しくは [fzf Search syntax](https://junegunn.github.io/fzf/search-syntax/) を参照。
+
 ### fzf のキー操作
 
 | キー                                 | 動作                                                                  |

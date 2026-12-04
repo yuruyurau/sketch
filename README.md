@@ -158,6 +158,26 @@ See [docs/advanced.md](docs/advanced.md) for details.
 - If `.gitignore` (or `.ignore`) exists, it is respected for exclusion (effective even outside a Git repository).
 - `file` uses `fd` to list files. Sorting can be controlled with `fzfSort` in config (`mtime+` / `mtime-` / `name+` / `name-`). Unset, `""`, or `"default"` keeps the original order.
 
+### fzf Search Syntax
+
+fzf uses extended-search mode by default. Space-separated terms are ANDed.
+
+| Input             | Meaning                        | Example                                  |
+| ----------------- | ------------------------------ | ---------------------------------------- |
+| `foo`             | Fuzzy match                    | `skch` → sketch                          |
+| `'foo`            | Exact match (substring)        | `'sket` → lines containing sketch        |
+| `'foo'`           | Exact match with word boundary | `'main'` → standalone main               |
+| `^foo`            | Prefix match                   | `^src` → starts with src                 |
+| `foo$`            | Suffix match                   | `.md$` → ends with .md                   |
+| `=foo`            | Exact match for the whole line | `=sketch` → the line is exactly "sketch" |
+| `!foo`            | Inverse match (exact)          | `!test` → does not contain test          |
+| `!^foo` / `!foo$` | Inverse prefix/suffix          | `!^tmp` → does not start with tmp        |
+
+- `|` is OR. e.g. `^src \| ^lib` or `md$ \| txt$`
+- In exact mode (`--exact`), the default becomes exact match, and prefixing with `'` switches back to fuzzy.
+
+See [fzf Search syntax](https://junegunn.github.io/fzf/search-syntax/) for more details.
+
 ### fzf Keybindings
 
 | Key                              | Action                                                                     |

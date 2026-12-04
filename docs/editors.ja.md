@@ -94,6 +94,36 @@ Vim モードの場合は `:` を押して `task Sketch` と入力しても起�
 
 > **注意**: すでに Zed が起動している状態だと、`zed --wait` が正しくブロックしない既知の挙動があります（タブを閉じてもプロセスが戻ってこない場合がある）。詳細は [zed-industries/zed#54203](https://github.com/zed-industries/zed/issues/54203) を参照。
 
+### Windows 向けの補足
+
+PowerShell が遅い場合は `cmd.exe` を指定：
+
+```json
+[
+  {
+    "label": "Sketch",
+    "command": "sketch",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "env": {
+      "FZF_DEFAULT_OPTS": "--color=bw"
+    },
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "on_success",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d"]
+      }
+    }
+  }
+]
+```
+
+`sketch.exe` と `fzf`、`fd`、`rg`、`bat` などが `cmd.exe` から見える PATH に入っていることを確認してください。
+
 ## VS Code
 
 `config.json` に以下を設定：
@@ -134,7 +164,7 @@ Vim モードの場合は `:` を押して `task Sketch` と入力しても起�
       "command": "sketch",
       "problemMatcher": [],
       "options": {
-        "cwd": "${workspaceFolder:~/Documents}"
+        "cwd": "${workspaceFolder}"
       },
       "presentation": {
         "reveal": "always",
@@ -173,3 +203,47 @@ Vim モードの場合は `:` を押して `task Sketch` と入力しても起�
 > **fzf のキー操作について（VS Code ターミナル内）**:  
 > VS Code が `Ctrl+J` / `Ctrl+K` / `Ctrl+Q` を横取りするため、fzf まで届きません。  
 > 選択の移動は矢印キー（`↑` / `↓`）、キャンセルは `Esc` を使ってください。
+
+### Windows 向けの補足
+
+PowerShell が遅い場合は `cmd.exe` を指定：
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sketch",
+      "type": "shell",
+      "command": "sketch",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "FZF_DEFAULT_OPTS": "--color=bw"
+        }
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "revealProblems": "onProblem",
+        "panel": "new",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true,
+        "close": true
+      }
+    }
+  ]
+}
+```
+
+`sketch.exe` と依存ツール（`fzf` / `fd` / `rg` / `bat` など）が、`cmd.exe` から見える PATH に入っている必要があります。

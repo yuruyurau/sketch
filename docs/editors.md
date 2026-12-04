@@ -94,6 +94,36 @@ In Vim mode, you can also press `:` and type `task Sketch`.
 
 > **Note**: `zed --wait` currently does not always block correctly when Zed is already running (single-instance behavior). Closing the file/tab may not return control to `sketch` until the whole Zed process exits. See [zed-industries/zed#54203](https://github.com/zed-industries/zed/issues/54203).
 
+### Windows tip (faster startup)
+
+On Windows, forcing `cmd.exe` can make the task launch faster:
+
+```json
+[
+  {
+    "label": "Sketch",
+    "command": "sketch",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "env": {
+      "FZF_DEFAULT_OPTS": "--color=bw"
+    },
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "on_success",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d"]
+      }
+    }
+  }
+]
+```
+
+Make sure `sketch.exe` and tools (`fzf`, `fd`, `rg`, `bat`, etc.) are in the PATH that `cmd.exe` sees.
+
 ## VS Code
 
 Set in `config.json`:
@@ -134,7 +164,7 @@ This makes the terminal open as an editor tab, which is easier to maximize.
       "command": "sketch",
       "problemMatcher": [],
       "options": {
-        "cwd": "${workspaceFolder:~/Documents}"
+        "cwd": "${workspaceFolder}"
       },
       "presentation": {
         "reveal": "always",
@@ -173,3 +203,47 @@ This makes the terminal open as an editor tab, which is easier to maximize.
 > **Note on fzf keybindings inside VS Code terminal**:  
 > VS Code intercepts `Ctrl+J` / `Ctrl+K` / `Ctrl+Q`, so they do not reach fzf.  
 > Use the arrow keys (`↑` / `↓`) to move the selection and `Esc` to cancel instead.
+
+### Windows tip (faster startup)
+
+PowerShell can be slow to start. Use `cmd.exe` instead:
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sketch",
+      "type": "shell",
+      "command": "sketch",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}",
+        "env": {
+          "FZF_DEFAULT_OPTS": "--color=bw"
+        }
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "revealProblems": "onProblem",
+        "panel": "new",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true,
+        "close": true
+      }
+    }
+  ]
+}
+```
+
+Make sure `sketch.exe` and the required tools (`fzf`, `fd`, `rg`, `bat`, etc.) are visible in the PATH that `cmd.exe` sees.
