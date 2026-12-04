@@ -11,11 +11,11 @@
 Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sketch\config.json` を指します。  
 `config.json` 内のパス指定では `~` または `$USERPROFILE` も使えます。
 
-| 項目                                 | 内容                                                             |
-| ------------------------------------ | ---------------------------------------------------------------- |
-| [基本設定](#基本設定)                | editor / p5Version / p5Source / p5LocalPath / sketchDir / outDir |
-| [サーバー設定](#サーバー設定-server) | port / openBrowser / browser                                     |
-| [録画設定](#録画設定-record)         | port / fps / total / codec など                                  |
+| 項目                                 | 内容                                                                              |
+| ------------------------------------ | --------------------------------------------------------------------------------- |
+| [基本設定](#基本設定)                | editor / p5Version / p5Source / p5LocalPath / sketchDir / outDir / lang / fzfSort |
+| [サーバー設定](#サーバー設定-server) | port / openBrowser / browser                                                      |
+| [録画設定](#録画設定-record)         | port / fps / total / codec など                                                   |
 
 ## p5.js の読み込み方法
 
@@ -47,6 +47,7 @@ Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sk
   "p5Version": "2",
   "p5Source": "auto",
   "p5LocalPath": "~/.config/sketch/p5.min.js",
+  "fzfSort": "default",
   "server": {
     "port": 5173,
     "openBrowser": true,
@@ -82,14 +83,16 @@ Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sk
 
 ### 基本設定
 
-| キー          | 説明                                                           | 例 / デフォルト                 |
-| ------------- | -------------------------------------------------------------- | ------------------------------- |
-| `editor`      | 使用するエディタ                                               | `nvim`（デフォルト）            |
-| `p5Version`   | CDN で使う p5.js のバージョン<br>`"2"` で `p5@2`（2.x 系最新） | `"2"`                           |
-| `p5Source`    | p5.js の読み込み元<br>`"cdn"` / `"local"` / `"auto"`           | `"auto"`                        |
-| `p5LocalPath` | ローカルの p5.js のパス                                        | `"~/.config/sketch/p5.min.js"`  |
-| `sketchDir`   | スケッチを保存するディレクトリ                                 | `"~/Documents/sketches"`        |
-| `outDir`      | 録画ファイルの出力先                                           | `"~/Documents/sketches/record"` |
+| キー          | 説明                                                                                                                   | 例 / デフォルト                 |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `editor`      | 使用するエディタ                                                                                                       | `nvim`（デフォルト）            |
+| `p5Version`   | CDN で使う p5.js のバージョン<br>`"2"` で `p5@2`（2.x 系最新）                                                         | `"2"`                           |
+| `p5Source`    | p5.js の読み込み元<br>`"cdn"` / `"local"` / `"auto"`                                                                   | `"auto"`                        |
+| `p5LocalPath` | ローカルの p5.js のパス                                                                                                | `"~/.config/sketch/p5.min.js"`  |
+| `sketchDir`   | スケッチを保存するディレクトリ                                                                                         | `"~/Documents/sketches"`        |
+| `outDir`      | 録画ファイルの出力先                                                                                                   | `"~/Documents/sketches/record"` |
+| `lang`        | UI の言語<br>`"en"` / `"ja"`<br>未指定 / 空 / その他 → Default（default.go）                                           | 未指定（Default）               |
+| `fzfSort`     | file 検索の並び順<br>`mtime+`（新しい順） / `mtime-` / `name+` / `name-`<br>未指定 / `""` / `"default"` は fd の出力順 | `"default"`                     |
 
 ### サーバー設定 (`server`)
 

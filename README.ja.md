@@ -156,6 +156,7 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 - `fuzzy` / `exact` は `ripgrep` で全行を出力します。
 - 実際の絞り込みはどちらも `fzf` が行います（`exact` は `--exact` モード）。
 - `.gitignore`（または `.ignore`）がある場合は除外に使われます（Git リポジトリ外でも有効）。
+- `file` は `fd` でファイルを列挙します。並び順は config の `fzfSort` で指定できます（`mtime+` / `mtime-` / `name+` / `name-`）。未指定 / `""` / `"default"` は従来通りです。
 
 ### fzf のキー操作
 

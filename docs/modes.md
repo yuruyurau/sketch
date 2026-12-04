@@ -45,6 +45,8 @@ Opens today’s sketch (`YYYY-MM-DD.js` or `YYYY-MM-DD.mod.js`).
 
 - Cursor opens at the matching line (content search modes)
 - The first option is `back:` (select it or press Esc to return to mode selection)
+- Sketches listed in `.ignore` / `.gitignore` are excluded
+- File search order can be set with `fzfSort` in config (`mtime+` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.
 
 ## add
 
@@ -163,7 +165,6 @@ Other notes:
 
 - Empty `columns` → automatic near-square grid
 - `geometry` uses ImageMagick’s `-geometry` format
-- Sketches listed in `.ignore` / `.gitignore` are excluded
 - Partial failures still produce a sheet (summary shown at the end)
 
 ## config

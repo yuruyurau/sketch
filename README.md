@@ -156,6 +156,7 @@ See [docs/advanced.md](docs/advanced.md) for details.
 - `fuzzy` / `exact` use `ripgrep` to output all lines.
 - Actual filtering is done by `fzf` in both cases (`exact` uses `--exact` mode).
 - If `.gitignore` (or `.ignore`) exists, it is respected for exclusion (effective even outside a Git repository).
+- `file` uses `fd` to list files. Sorting can be controlled with `fzfSort` in config (`mtime+` / `mtime-` / `name+` / `name-`). Unset, `""`, or `"default"` keeps the original order.
 
 ### fzf Keybindings
 

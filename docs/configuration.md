@@ -11,11 +11,11 @@ Create `~/.config/sketch/config.json`.
 On Windows, `~/.config/sketch/config.json` corresponds to `%USERPROFILE%\.config\sketch\config.json`.  
 Inside the file you can use either `~` or `$USERPROFILE` for the home directory.
 
-| Section                                          | Contents                                                         |
-| ------------------------------------------------ | ---------------------------------------------------------------- |
-| [Basic Settings](#basic-settings)                | editor / p5Version / p5Source / p5LocalPath / sketchDir / outDir |
-| [Server Settings](#server-settings-server)       | port / openBrowser / browser                                     |
-| [Recording Settings](#recording-settings-record) | port / fps / total / codec etc.                                  |
+| Section                                          | Contents                                                                          |
+| ------------------------------------------------ | --------------------------------------------------------------------------------- |
+| [Basic Settings](#basic-settings)                | editor / p5Version / p5Source / p5LocalPath / sketchDir / outDir / lang / fzfSort |
+| [Server Settings](#server-settings-server)       | port / openBrowser / browser                                                      |
+| [Recording Settings](#recording-settings-record) | port / fps / total / codec etc.                                                   |
 
 ## Loading p5.js
 
@@ -47,6 +47,7 @@ To use a local file:
   "p5Version": "2",
   "p5Source": "auto",
   "p5LocalPath": "~/.config/sketch/p5.min.js",
+  "fzfSort": "default",
   "server": {
     "port": 5173,
     "openBrowser": true,
@@ -82,14 +83,16 @@ To use a local file:
 
 ### Basic Settings
 
-| Key           | Description                                                 | Example / Default               |
-| ------------- | ----------------------------------------------------------- | ------------------------------- |
-| `editor`      | Editor to use                                               | `nvim` (default)                |
-| `p5Version`   | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x) | `"2"`                           |
-| `p5Source`    | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`           | `"auto"`                        |
-| `p5LocalPath` | Path to the local p5.js                                     | `"~/.config/sketch/p5.min.js"`  |
-| `sketchDir`   | Directory for sketches                                      | `"~/Documents/sketches"`        |
-| `outDir`      | Output directory for recordings                             | `"~/Documents/sketches/record"` |
+| Key           | Description                                                                                                                                | Example / Default               |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| `editor`      | Editor to use                                                                                                                              | `nvim` (default)                |
+| `p5Version`   | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x)                                                                                | `"2"`                           |
+| `p5Source`    | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`                                                                                          | `"auto"`                        |
+| `p5LocalPath` | Path to the local p5.js                                                                                                                    | `"~/.config/sketch/p5.min.js"`  |
+| `sketchDir`   | Directory for sketches                                                                                                                     | `"~/Documents/sketches"`        |
+| `outDir`      | Output directory for recordings                                                                                                            | `"~/Documents/sketches/record"` |
+| `lang`        | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                        | unset (Default)                 |
+| `fzfSort`     | Sort order for file search<br>`mtime+` (newest first) / `mtime-` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order | `"default"`                     |
 
 ### Server Settings (`server`)
 

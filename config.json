@@ -3,6 +3,8 @@
   "p5Version": "2",
   "p5Source": "auto",
   "p5LocalPath": "~/.config/sketch/p5.min.js",
+  "lang": "",
+  "fzfSort": "default",
   "server": {
     "port": 5173,
     "openBrowser": true,

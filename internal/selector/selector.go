@@ -62,7 +62,7 @@ func FzfSelect(input string, extraArgs []string, dir string) string {
 }
 
 func sortFiles(dir string, lines []string, fzfSort string) {
-	if fzfSort == "" {
+	if fzfSort == "" || fzfSort == "default" {
 		return
 	}
 

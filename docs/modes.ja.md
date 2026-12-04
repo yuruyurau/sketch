@@ -45,6 +45,8 @@
 
 - 内容検索ではマッチした行にカーソルを置いて開く
 - リストの先頭に `back:` があります（選択するか Esc でモード選択に戻る）
+- `.ignore` / `.gitignore` に書かれたスケッチは除外されます
+- file 検索の並び順は config の `fzfSort` で指定できます（`mtime+` が新しい順など）。未指定 / `""` / `"default"` は `fd` の出力順です。
 
 ## add
 
@@ -163,13 +165,8 @@ sketch build --inline-p5 --outdir ./public path/to/sketch.js
 
 - `columns` が空の場合 → 自動で正方形に近いレイアウト
 - `geometry` は ImageMagick の `-geometry` 形式
-- `.ignore` / `.gitignore` に書かれたスケッチは除外
 - 一部失敗しても可能な限りシートを作成（最後に成功枚数を表示）
 
 ## config
 
 `~/.config/sketch/config.json` をエディタで開く。
-
-```
-
-```
