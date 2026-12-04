@@ -14,6 +14,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/util"
 )
 
 func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, outDir string, pixelDensity float64) ([]string, error) {
@@ -39,6 +40,10 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 	}
 	args = append(args, sketchPath)
 
+	sp := util.NewSpinner("starting server...")
+	sp.Start()
+	defer sp.Stop()
+
 	cmd := exec.Command(os.Args[0], args...)
 	if err := cmd.Start(); err != nil {
 		return nil, err
@@ -62,7 +67,7 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 
 	url := fmt.Sprintf("http://localhost:%d/", rec.Port)
 	ready := false
-	for i := 0; i < 40; i++ {
+	for range 40 {
 		resp, err := http.Get(url)
 		if err == nil {
 			resp.Body.Close()
@@ -78,9 +83,15 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
+	sp.Stop()
+
 	if !ready {
 		return nil, fmt.Errorf("%s", language.T("capture.server.notready"))
 	}
+
+	canvasSp := util.NewSpinner("waiting for canvas...")
+	canvasSp.Start()
+	defer canvasSp.Stop()
 
 	chrome := rec.Browser.Path
 	if !config.FileExists(chrome) {
@@ -120,6 +131,8 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
+	canvasSp.Stop()
+
 	if !hasCanvas {
 		return nil, fmt.Errorf("%s", language.T("capture.canvas.notfound"))
 	}
@@ -157,25 +170,28 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 	baseName := strings.TrimSuffix(filepath.Base(sketchPath), filepath.Ext(sketchPath))
 	baseName = strings.TrimSuffix(baseName, ".mod")
 
+	frameSp := util.NewSpinner(fmt.Sprintf(language.T("sheet.frame.progress"), 0, len(frames)))
+	frameSp.Start()
+	defer frameSp.Stop()
+
 	var captured []string
 	current := -1
 
 	for idx, target := range frames {
-		fmt.Printf("\r"+language.T("sheet.frame.progress"), idx+1, len(frames))
-		os.Stdout.Sync()
+		frameSp.Update(fmt.Sprintf(language.T("sheet.frame.progress"), idx+1, len(frames)))
 
 		for current < target {
 			if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
-                (() => {
-                    const p = window.p5Instance || window;
-                    if (typeof p.redraw === "function") p.redraw();
-                })()
-            `)); err != nil {
+            (() => {
+                const p = window.p5Instance || window;
+                if (typeof p.redraw === "function") p.redraw();
+            })()
+        `)); err != nil {
 				return captured, err
 			}
 			if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
-                new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
-            `, chromedp.EvalAwaitPromise)); err != nil {
+            new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
+        `, chromedp.EvalAwaitPromise)); err != nil {
 				return captured, err
 			}
 			current++

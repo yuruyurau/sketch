@@ -17,6 +17,7 @@ import (
 	"github.com/chromedp/chromedp"
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/util"
 )
 
 func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordConfig, p5Version, p5Source string) {
@@ -30,6 +31,10 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 
 	fmt.Println(language.T("record.recording"))
 	fmt.Printf("  %s\n", pretty(sketchPath))
+
+	sp := util.NewSpinner("recording server starting...")
+	sp.Start()
+	defer sp.Stop()
 
 	if rec.Port == 0 {
 		fmt.Fprintln(os.Stderr, language.T("record.port.notset"))
@@ -50,6 +55,7 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 
 	cmd := exec.Command(os.Args[0], args...)
 	if err := cmd.Start(); err != nil {
+		sp.Stop()
 		fmt.Fprintf(os.Stderr, "%v\n", err)
 		os.Exit(1)
 	}
@@ -75,7 +81,7 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 	url := fmt.Sprintf("http://localhost:%d/", rec.Port)
 
 	ready := false
-	for i := 0; i < 40; i++ {
+	for range 40 {
 		resp, err := http.Get(url)
 		if err == nil {
 			resp.Body.Close()
@@ -86,11 +92,14 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 		}
 		select {
 		case <-done:
+			sp.Stop()
 			log.Fatalf("recording server exited unexpectedly on port %d", rec.Port)
 		default:
 		}
 		time.Sleep(250 * time.Millisecond)
 	}
+	sp.Stop()
+
 	if !ready {
 		fmt.Fprintf(os.Stderr, language.T("record.server.notready"), rec.Port)
 		fmt.Fprintln(os.Stderr)
@@ -132,6 +141,9 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 	}
 	defer cancel()
 
+	sp := util.NewSpinner("waiting for canvas...")
+	sp.Start()
+
 	opts := append(chromedp.DefaultExecAllocatorOptions[:],
 		chromedp.ExecPath(chrome),
 		chromedp.Flag("headless", "new"),
@@ -151,11 +163,13 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 	defer cancelTask()
 
 	if err := chromedp.Do(taskCtx, chromedp.Navigate(url)); err != nil {
+		sp.Stop()
 		return fmt.Errorf("navigate: %w", err)
 	}
 
 	var hasCanvas bool
 	deadline := time.Now().Add(15 * time.Second)
+
 	for time.Now().Before(deadline) {
 		exists, err := chromedp.Run(taskCtx, chromedp.Evaluate[bool](`!!document.querySelector("canvas")`))
 		if err == nil && exists {
@@ -164,6 +178,8 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		}
 		time.Sleep(200 * time.Millisecond)
 	}
+	sp.Stop()
+
 	if !hasCanvas {
 		return fmt.Errorf("canvas not found")
 	}
@@ -217,7 +233,9 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 	}
 
 	if rec.Start > 0 {
-		fmt.Printf(language.T("record.advancing"), 0, rec.Start)
+		sp := util.NewSpinner(fmt.Sprintf(language.T("record.advancing"), 0, rec.Start))
+		sp.Start()
+
 		for i := 0; i < rec.Start; i++ {
 			if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
                 (() => {
@@ -225,20 +243,22 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
                     if (typeof p.redraw === "function") p.redraw();
                 })()
             `)); err != nil {
+				sp.Stop()
 				return fmt.Errorf("warmup redraw: %w", err)
 			}
 
 			if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
                 new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
             `, chromedp.EvalAwaitPromise)); err != nil {
+				sp.Stop()
 				return fmt.Errorf("warmup raf: %w", err)
 			}
 
-			if (i+1)%30 == 0 || i+1 == rec.Start {
-				fmt.Printf("\r"+language.T("record.advancing"), i+1, rec.Start)
+			if (i+1)%10 == 0 || i+1 == rec.Start {
+				sp.Update(fmt.Sprintf(language.T("record.advancing"), i+1, rec.Start))
 			}
 		}
-		fmt.Println()
+		sp.Stop()
 	}
 
 	ff := exec.Command("ffmpeg", buildFfmpegArgs(rec, outPath)...)
@@ -262,8 +282,11 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		maxFail = 10
 	}
 
+	frameSp := util.NewSpinner(fmt.Sprintf(language.T("record.frame"), 0, rec.Total))
+	frameSp.Start()
+	defer frameSp.Stop()
+
 	for i := 0; i < rec.Total; i++ {
-		// redraw
 		if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
             (() => {
                 const p = window.p5Instance || window;
@@ -280,7 +303,6 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 			continue
 		}
 
-		// raf
 		if err := chromedp.Do(taskCtx, chromedp.Evaluate[chromedp.Void](`
             new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))
         `, chromedp.EvalAwaitPromise)); err != nil {
@@ -294,7 +316,6 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 			continue
 		}
 
-		// dataURL
 		dataURL, err := chromedp.Run(taskCtx, chromedp.Evaluate[string](`
             (async () => {
                 const canvas = document.querySelector("canvas");
@@ -319,7 +340,6 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 			continue
 		}
 
-		// decode
 		b64 := strings.TrimPrefix(dataURL, "data:image/png;base64,")
 		png, err := base64.StdEncoding.DecodeString(b64)
 		if err != nil || len(png) < 64 {
@@ -336,11 +356,15 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 			return fmt.Errorf("write frame: %w", err)
 		}
 
-		if i%30 == 0 || i == rec.Total-1 {
-			fmt.Printf(language.T("record.frame"), i+1, rec.Total)
-			fmt.Println()
-		}
+		frameSp.Update(fmt.Sprintf(language.T("record.frame"), i+1, rec.Total))
+
 	}
+
+	frameSp.Stop()
+
+	encodeSp := util.NewSpinner("finalizing video...")
+	encodeSp.Start()
+	defer encodeSp.Stop()
 
 	stdin.Close()
 

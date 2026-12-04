@@ -12,6 +12,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/selector"
+	"github.com/yuruyurau/sketch/internal/util"
 )
 
 func SheetInteractive(cfg config.Config) {
@@ -85,10 +86,8 @@ func SheetInteractive(cfg config.Config) {
 			}
 			allPNGs = append(allPNGs, pngs...)
 
-			fmt.Print("\r\033[K")
 		}
 
-		fmt.Println()
 		if len(allPNGs) == 0 {
 			fmt.Println(language.T("sheet.no.images"))
 			return
@@ -107,10 +106,18 @@ func SheetInteractive(cfg config.Config) {
 		sheetDir := filepath.Join(cfg.SketchDir, "sheet")
 		os.MkdirAll(sheetDir, 0o755)
 		out := filepath.Join(sheetDir, "sheet-"+time.Now().Format("20060102_150405")+".png")
+
+		sp := util.NewSpinner("compositing images...")
+		sp.Start()
+		defer sp.Stop()
+
 		if err := makeContactSheet(allPNGs, out, tile, geometry, opts.background, opts.fill, opts.showLabel); err != nil {
+			sp.Stop()
 			fmt.Printf(language.T("sheet.montage.error")+"\n", err)
 			return
 		}
+		sp.Stop()
+
 		fmt.Printf(language.T("sheet.finished")+"\n", config.DisplayPath(out))
 
 		return
