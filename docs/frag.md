@@ -1,5 +1,9 @@
 # Fragment Shader Mode (.frag)
 
+<div align="right">
+  <a href="frag.ja.md">ja</a> | <b>en</b>
+</div>
+
 `.frag` files are pure GLSL fragment shaders (not p5.js / JavaScript).
 
 The server automatically sets up a fullscreen WebGL canvas and runs your code as the fragment shader.

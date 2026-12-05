@@ -1,5 +1,9 @@
 # フラグメントシェーダモード (.frag)
 
+<div align="right">
+  <b>ja</b> | <a href="frag.md">en</a>
+</div>
+
 `.frag` は純粋な GLSL フラグメントシェーダです（p5.js / JavaScript ではありません）。
 
 サーバー側でフルスクリーンの WebGL キャンバスを自動セットアップし、書いたコードをフラグメントシェーダとして実行します。
