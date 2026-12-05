@@ -65,7 +65,7 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 	case <-time.After(300 * time.Millisecond):
 	}
 
-	url := fmt.Sprintf("http://localhost:%d/", rec.Port)
+	url := fmt.Sprintf("http://localhost:%d/?record=1", rec.Port)
 	ready := false
 	for range 40 {
 		resp, err := http.Get(url)
@@ -145,20 +145,13 @@ func captureSketchFrames(cfg config.Config, sketchPath string, frames []int, out
 		Width  int `json:"width"`
 		Height int `json:"height"`
 	}
-	size, err := chromedp.Run(taskCtx, chromedp.Evaluate[Size](fmt.Sprintf(`
+	size, err := chromedp.Run(taskCtx, chromedp.Evaluate[Size](`
         (() => {
-            const p = window.p5Instance || window;
-            if (typeof p.pixelDensity === "function") p.pixelDensity(%v);
-            if (typeof p.noLoop === "function") p.noLoop();
             const c = document.querySelector("canvas");
             if (!c) return {width:0, height:0};
-            c.style.width = "auto";
-            c.style.height = "auto";
-            c.style.maxWidth = "none";
-            c.style.maxHeight = "none";
             return {width: c.width, height: c.height};
         })()
-    `, pixelDensity)))
+    `))
 	if err != nil || size.Width == 0 || size.Height == 0 {
 		return nil, fmt.Errorf("%s", language.T("capture.canvas.size"))
 	}

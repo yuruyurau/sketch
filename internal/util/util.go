@@ -22,12 +22,17 @@ func IsPortInUse(port int) bool {
 	return false
 }
 
-func EnsureTemplate(path string, isMod bool) {
+func EnsureTemplate(path string) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
 		os.MkdirAll(filepath.Dir(path), 0o755)
-		tmpl := sketchTemplate
-		if isMod {
+		var tmpl string
+		switch {
+		case strings.HasSuffix(strings.ToLower(path), ".mod.js"):
 			tmpl = sketchModTemplate
+		case strings.HasSuffix(strings.ToLower(path), ".frag"):
+			tmpl = fragTemplate
+		default:
+			tmpl = sketchTemplate
 		}
 		os.WriteFile(path, []byte(tmpl), 0o644)
 	}
@@ -56,6 +61,11 @@ const sketch = (p) => {
 };
 
 window.p5Instance = new p5(sketch);`
+
+const fragTemplate = `// pixelDensity: 1
+
+vec2 p = (FC.xy * 2.0 - r) / min(r.x, r.y);
+o = vec4(0.5 + 0.5 * sin(t + p.x * 8.0), 0.5, 0.5, 1.0);`
 
 func EvalIntExpr(expr string) (int, error) {
 	expr = strings.TrimSpace(expr)

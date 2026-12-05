@@ -11,6 +11,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 	"syscall"
@@ -207,7 +208,7 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 	if !hasRaw {
 		if upath == "/" {
 			for _, t := range s.targets {
-				if strings.HasSuffix(strings.ToLower(t), ".js") {
+				if strings.HasSuffix(strings.ToLower(t), ".js") || strings.HasSuffix(strings.ToLower(t), ".frag") {
 					isMainSketch = true
 					mainPath = t
 					break
@@ -231,7 +232,7 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 
 		if secFetchDest != "script" && secFetchDest != "empty" &&
 			!strings.Contains(accept, "javascript") {
-			s.serveWrapped(w, mainPath)
+			s.serveWrapped(w, r, mainPath)
 			return
 		}
 	}
@@ -252,58 +253,226 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 	http.ServeFile(w, r, filePath)
 }
 
-func (s *Server) serveWrapped(w http.ResponseWriter, jsPath string) {
+func (s *Server) serveWrapped(w http.ResponseWriter, r *http.Request, jsPath string) {
+	if strings.HasSuffix(strings.ToLower(jsPath), ".frag") {
+		s.serveShaderWrapped(w, r, jsPath)
+		return
+	}
+
 	src := "/" + filepath.Base(jsPath) + "?raw&t=" + fmt.Sprint(time.Now().UnixNano())
 
 	scriptTag := `<script src="%s"></script>`
 	if strings.HasSuffix(filepath.Base(jsPath), ".mod.js") {
 		scriptTag = `<script type="module" src="%s"></script>`
 	}
+	scriptTag = fmt.Sprintf(scriptTag, src)
 
-	html := fmt.Sprintf(`<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<link rel="icon" href="data:,">
-<style>
-html, body {
-  margin: 0;
-  padding: 0;
-  width: 100%%;
-  height: 100%%;
-  background: #030303;
-  overflow: hidden;
-}
-body, main {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  width: 100%%;
-  height: 100%%;
-}
-canvas {
-  display: block;
-  width: 100%% !important;
-  height: 100%% !important;
-  max-width: calc(100%% - 40px) !important;
-  max-height: calc(100%% - 40px) !important;
-  object-fit: contain;
-}
-</style>
-<script src="%s"></script>
-%s
-</head>
-<body>
-<script>
-const es = new EventSource('/events');
-es.onmessage = () => location.reload();
-</script>
-</body>
-</html>`, s.p5URL, fmt.Sprintf(scriptTag, src))
+	isRecord := r.URL.Query().Has("record")
+
+	var html string
+	if isRecord {
+		recordDens := s.cfg.Record.PixelDensity
+		if recordDens <= 0 {
+			recordDens = 1.0
+		}
+		html = renderSketchRecordHTML(s.p5URL, src, scriptTag, recordDens)
+	} else {
+		html = renderSketchHTML(s.p5URL, src, scriptTag)
+	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Write([]byte(html))
+}
+
+func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, fragPath string) {
+	content, err := os.ReadFile(fragPath)
+	if err != nil {
+		http.Error(w, "failed to read shader", 500)
+		return
+	}
+
+	userCode := string(content)
+	sizeW, sizeH := parseSize(userCode)
+	processed := preprocessGLSL(userCode)
+
+	useBack := strings.Contains(userCode, "texture(b") ||
+		strings.Contains(userCode, "texture2D(b") ||
+		strings.Contains(userCode, "texture( b") ||
+		strings.Contains(userCode, "texture2D( b")
+
+	parsedDens := parsePixelDensity(userCode)
+
+	recordDens := s.cfg.Record.PixelDensity
+	if recordDens <= 0 {
+		recordDens = 1.0
+	}
+
+	isRecord := r.URL.Query().Has("record")
+
+	var html string
+	if isRecord {
+		html = renderShaderRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, recordDens, useBack)
+	} else {
+		html = renderShaderHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, useBack)
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write([]byte(html))
+}
+
+func parseSize(code string) (int, int) {
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// size:"); ok {
+			rest = strings.TrimSpace(rest)
+			rest = strings.ReplaceAll(rest, "x", " ")
+			parts := strings.Fields(rest)
+			if len(parts) >= 2 {
+				w, _ := strconv.Atoi(parts[0])
+				h, _ := strconv.Atoi(parts[1])
+				if w > 0 && h > 0 {
+					return w, h
+				}
+			}
+		}
+	}
+	return 0, 0
+}
+
+func parsePixelDensity(code string) float64 {
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		lower := strings.ToLower(line)
+
+		var rest string
+		var ok bool
+		switch {
+		case strings.HasPrefix(lower, "// pixeldensity:"):
+			rest, ok = strings.CutPrefix(lower, "// pixeldensity:")
+		default:
+			continue
+		}
+		if !ok {
+			continue
+		}
+
+		rest = strings.TrimSpace(rest)
+		if d, err := strconv.ParseFloat(rest, 64); err == nil && d > 0 {
+			return d
+		}
+	}
+	return 0
+}
+
+func preprocessGLSL(userCode string) string {
+	header := `#version 300 es
+precision highp float;
+out vec4 o;
+#define gl_FragColor o
+#define FC gl_FragCoord
+uniform vec2 r;
+uniform float t;
+uniform vec2 m;
+uniform sampler2D b;
+
+const float PI  = acos(-1.);
+const float PI2 = PI * 2.0;
+
+mat2 rotate2D(float a) {
+  return mat2(cos(a), sin(a), -sin(a), cos(a));
+}
+
+// Helpers from Twigl geekest (noise.glsl)
+// https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl
+// Simplex noise: Ashima Arts / stegu (MIT)
+// https://github.com/ashima/webgl-noise
+
+mat3 rotate3D(float angle, vec3 axis) {
+  vec3 a = normalize(axis);
+  float s = sin(angle);
+  float c = cos(angle);
+  float r = 1.0 - c;
+  return mat3(
+    a.x*a.x*r + c,       a.y*a.x*r + a.z*s,  a.z*a.x*r - a.y*s,
+    a.x*a.y*r - a.z*s,   a.y*a.y*r + c,       a.z*a.y*r + a.x*s,
+    a.x*a.z*r + a.y*s,   a.y*a.z*r - a.x*s,   a.z*a.z*r + c
+  );
+}
+
+vec3 hsv(float h, float s, float v) {
+  vec4 t = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
+  vec3 p = abs(fract(vec3(h) + t.xyz) * 6.0 - vec3(t.w));
+  return v * mix(vec3(t.x), clamp(p - vec3(t.x), 0.0, 1.0), s);
+}
+
+float fsnoise(vec2 c) {
+  return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
+}
+float fsnoiseDigits(vec2 c) {
+  return fract(sin(dot(c, vec2(0.129898, 0.78233))) * 437.585453);
+}
+
+// --- Additional common noises ---
+
+// Value noise (simple, fast)
+float hash(vec2 p) {
+  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+}
+float vnoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f); // smoothstep
+  float a = hash(i);
+  float b = hash(i + vec2(1.0, 0.0));
+  float c = hash(i + vec2(0.0, 1.0));
+  float d = hash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+// Simple 2D Worley / cellular (F1 distance)
+float worley(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  float minDist = 1.0;
+  for (int y = -1; y <= 1; y++) {
+    for (int x = -1; x <= 1; x++) {
+      vec2 neighbor = vec2(float(x), float(y));
+      vec2 point = hash(i + neighbor) * vec2(1.0); // reuse hash as feature point
+      point = 0.5 + 0.5 * sin(6.2831 * point);     // better distribution
+      vec2 diff = neighbor + point - f;
+      minDist = min(minDist, length(diff));
+    }
+  }
+  return minDist;
+}
+
+// fbm (fractal Brownian motion) using vnoise
+float fbm(vec2 p, int octaves) {
+  float value = 0.0;
+  float amp = 0.5;
+  float freq = 1.0;
+  for (int i = 0; i < octaves; i++) {
+    value += amp * vnoise(p * freq);
+    freq *= 2.0;
+    amp *= 0.5;
+  }
+  return value;
+}
+
+// IQ-style improved hash (optional, better distribution)
+float hashIQ(vec2 p) {
+  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+  p3 += dot(p3, p3.yzx + 33.33);
+  return fract((p3.x + p3.y) * p3.z);
+}
+`
+
+	if !strings.Contains(userCode, "void main") {
+		userCode = "void main() {\n" + userCode + "\n}\n"
+	}
+	return header + userCode
 }
 
 func (s *Server) Watch() {

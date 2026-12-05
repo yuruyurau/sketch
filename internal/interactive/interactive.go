@@ -59,26 +59,35 @@ func RunInteractive(cfg config.Config) {
 			today := time.Now().Format("2006-01-02")
 			jsPath := filepath.Join(cfg.SketchDir, today+".js")
 			modPath := filepath.Join(cfg.SketchDir, today+".mod.js")
+			fragPath := filepath.Join(cfg.SketchDir, today+".frag")
 
 			jsExists := config.FileExists(jsPath)
 			modExists := config.FileExists(modPath)
+			fragExists := config.FileExists(fragPath)
 
 			var path string
-			var isMod bool
 
 			switch {
-			case jsExists && !modExists:
+			case jsExists && !modExists && !fragExists:
 				path = jsPath
-				isMod = false
-			case modExists && !jsExists:
+			case modExists && !jsExists && !fragExists:
 				path = modPath
-				isMod = true
-			case jsExists && modExists:
-				sel := selector.FzfSelect(strings.Join([]string{
-					language.T("today.both.global", today),
-					language.T("today.both.instance", today),
-					language.T("today.both.back"),
-				}, "\n"), []string{
+			case fragExists && !jsExists && !modExists:
+				path = fragPath
+			case jsExists || modExists || fragExists:
+				opts := []string{}
+				if jsExists {
+					opts = append(opts, language.T("today.both.global", today))
+				}
+				if modExists {
+					opts = append(opts, language.T("today.both.instance", today))
+				}
+				if fragExists {
+					opts = append(opts, language.T("today.both.frag", today))
+				}
+				opts = append(opts, language.T("today.both.back"))
+
+				sel := selector.FzfSelect(strings.Join(opts, "\n"), []string{
 					"--prompt", "> ",
 					"--layout", "reverse",
 					"--style", "minimal",
@@ -92,17 +101,20 @@ func RunInteractive(cfg config.Config) {
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
 				}
-				if strings.Contains(sel, "instance") {
+				trimmed := strings.TrimSpace(sel)
+				switch {
+				case strings.HasPrefix(trimmed, "instance"):
 					path = modPath
-					isMod = true
-				} else {
+				case strings.HasPrefix(trimmed, "frag"):
+					path = fragPath
+				default:
 					path = jsPath
-					isMod = false
 				}
 			default:
 				sel := selector.FzfSelect(strings.Join([]string{
 					language.T("today.new.global"),
 					language.T("today.new.instance"),
+					language.T("today.new.frag"),
 					language.T("today.new.back"),
 				}, "\n"), []string{
 					"--prompt", "> ",
@@ -118,13 +130,16 @@ func RunInteractive(cfg config.Config) {
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
 				}
-				isMod = strings.HasPrefix(strings.TrimSpace(sel), "instance")
-				if isMod {
+				trimmed := strings.TrimSpace(sel)
+				switch {
+				case strings.HasPrefix(trimmed, "instance"):
 					path = modPath
-				} else {
+				case strings.HasPrefix(trimmed, "frag"):
+					path = fragPath
+				default:
 					path = jsPath
 				}
-				util.EnsureTemplate(path, isMod)
+				util.EnsureTemplate(path)
 			}
 			editor.StartServerAndEdit(cfg, path, "")
 			return
@@ -138,19 +153,20 @@ func RunInteractive(cfg config.Config) {
 				continue
 			}
 
-			var isMod *bool
+			var ext string
 			base := name
 			lower := strings.ToLower(name)
 
 			switch {
 			case strings.HasSuffix(lower, ".mod.js"):
-				b := true
-				isMod = &b
+				ext = ".mod.js"
 				base = name[:len(name)-len(".mod.js")]
 			case strings.HasSuffix(lower, ".js"):
-				b := false
-				isMod = &b
+				ext = ".js"
 				base = name[:len(name)-len(".js")]
+			case strings.HasSuffix(lower, ".frag"):
+				ext = ".frag"
+				base = name[:len(name)-len(".frag")]
 			}
 
 			if strings.TrimSpace(base) == "" {
@@ -158,10 +174,11 @@ func RunInteractive(cfg config.Config) {
 				continue
 			}
 
-			if isMod == nil {
+			if ext == "" {
 				sel := selector.FzfSelect(strings.Join([]string{
 					language.T("add.global"),
 					language.T("add.instance"),
+					language.T("add.frag"),
 					language.T("add.back"),
 				}, "\n"), []string{
 					"--prompt", "> ",
@@ -177,17 +194,19 @@ func RunInteractive(cfg config.Config) {
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
 				}
-				mod := strings.HasPrefix(strings.TrimSpace(sel), "instance")
-				isMod = &mod
-			}
-
-			ext := ".js"
-			if *isMod {
-				ext = ".mod.js"
+				trimmed := strings.TrimSpace(sel)
+				switch {
+				case strings.HasPrefix(trimmed, "instance"):
+					ext = ".mod.js"
+				case strings.HasPrefix(trimmed, "frag"):
+					ext = ".frag"
+				default:
+					ext = ".js"
+				}
 			}
 
 			path := filepath.Join(cfg.SketchDir, base+ext)
-			util.EnsureTemplate(path, *isMod)
+			util.EnsureTemplate(path)
 			editor.StartServerAndEdit(cfg, path, "")
 			return
 

@@ -78,7 +78,7 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 	case <-time.After(300 * time.Millisecond):
 	}
 
-	url := fmt.Sprintf("http://localhost:%d/", rec.Port)
+	url := fmt.Sprintf("http://localhost:%d/?record=1", rec.Port)
 
 	ready := false
 	for range 40 {
@@ -192,20 +192,13 @@ func recordSketch(url string, rec config.RecordConfig, outPath string) error {
 		Width  int `json:"width"`
 		Height int `json:"height"`
 	}
-	size, err := chromedp.Run(taskCtx, chromedp.Evaluate[Size](fmt.Sprintf(`
-        (() => {
-            const p = window.p5Instance || window;
-            if (typeof p.pixelDensity === "function") p.pixelDensity(%v);
-            if (typeof p.noLoop === "function") p.noLoop();
-            const c = document.querySelector("canvas");
-            if (!c) return {width:0, height:0};
-            c.style.width = "auto";
-            c.style.height = "auto";
-            c.style.maxWidth = "none";
-            c.style.maxHeight = "none";
-            return {width: c.width, height: c.height};
-        })()
-    `, rec.PixelDensity)))
+	size, err := chromedp.Run(taskCtx, chromedp.Evaluate[Size](`
+    (() => {
+        const c = document.querySelector("canvas");
+        if (!c) return {width:0, height:0};
+        return {width: c.width, height: c.height};
+    })()
+    `))
 	if err != nil {
 		return fmt.Errorf("size: %w", err)
 	}

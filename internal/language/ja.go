@@ -16,10 +16,12 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	// today
 	"today.both.global":   "global  : %s.js",
 	"today.both.instance": "instance: %s.mod.js",
+	"today.both.frag":     "frag    : %s.frag",
 	"today.both.back":     "back    : モード選択に戻る",
 
 	"today.new.global":   "global   : グローバルモード (.js)",
 	"today.new.instance": "instance : インスタンスモード (.mod.js)",
+	"today.new.frag":     "frag     : フラグメントシェーダ (.frag)",
 	"today.new.back":     "back     : モード選択に戻る",
 
 	// add
@@ -27,6 +29,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"add.invalid":  "無効な名前です",
 	"add.global":   "global   : グローバルモード (.js)",
 	"add.instance": "instance : インスタンスモード (.mod.js)",
+	"add.frag":     "frag     : フラグメントシェーダ (.frag)",
 	"add.back":     "back     : モード選択に戻る",
 
 	// build

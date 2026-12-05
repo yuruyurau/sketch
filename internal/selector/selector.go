@@ -103,6 +103,7 @@ func SelectFile(sketchDir, fzfSort string) string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
+		"--extension", "frag",
 		"--hidden",
 		"--follow",
 		"--exclude", ".git",
@@ -148,6 +149,7 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
+		"--extension", "frag",
 		"--hidden",
 		"--follow",
 		"--exclude", ".git",
