@@ -59,6 +59,24 @@ const float PI2 = PI * 2.0;
 | `float fsnoiseDigits(vec2 c)`           | Faster, lower-quality noise |
 | `float hashIQ(vec2 p)`                  | Improved hash               |
 
+## Special comments
+
+You can control the canvas with comments at the top of the file:
+
+```glsl
+// size: 800 600
+// size: 800x600          // both formats work
+
+// pixeldensity: 2
+```
+
+- `// size:` — Fixed canvas size in pixels (`width height` or `widthxheight`).  
+  If omitted, the canvas fills the window in normal preview.
+- `// pixeldensity:` — Pixel density (same as p5.js `pixelDensity()`).
+
+**When recording** (`record` mode):  
+If neither `// size` nor `// pixeldensity` is specified, the canvas defaults to **400×400**.
+
 ## Writing style
 
 - You can write a full `void main() { ... }`
