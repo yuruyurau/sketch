@@ -42,6 +42,8 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"build.single":        "single    : Single HTML (external p5)",
 	"build.inlined-p5":    "inlined-p5: HTML + JS (inlined p5)",
 	"build.standalone":    "standalone: Standalone HTML (all inlined)",
+	"build.shader":        "shader   : HTML + p5.js (CDN/local)",
+	"build.shader.inline": "inline   : 単一HTML (p5.js インライン)",
 	"build.back":          "back      : 戻る",
 	"build.quit":          "quit      : 終了",
 	"build.outdir.prompt": "出力ディレクトリ (空Enterで %s): ",

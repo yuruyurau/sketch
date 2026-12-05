@@ -271,6 +271,7 @@ func RunInteractive(cfg config.Config) {
 
 func RunBuildInteractive(cfg config.Config, jsPath string) {
 	p5Info := resolveP5Display(cfg)
+	isFrag := strings.HasSuffix(strings.ToLower(jsPath), ".frag")
 
 	rel, err := filepath.Rel(cfg.SketchDir, jsPath)
 	if err != nil {
@@ -287,14 +288,25 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 		"",
 	}
 
-	menuLines := []string{
-		sketchLine,
-		language.T("build.split"),
-		language.T("build.single"),
-		language.T("build.inlined-p5"),
-		language.T("build.standalone"),
-		language.T("build.back"),
-		language.T("build.quit"),
+	var menuLines []string
+	if isFrag {
+		menuLines = []string{
+			sketchLine,
+			language.T("build.shader"),
+			language.T("build.shader.inline"),
+			language.T("build.back"),
+			language.T("build.quit"),
+		}
+	} else {
+		menuLines = []string{
+			sketchLine,
+			language.T("build.split"),
+			language.T("build.single"),
+			language.T("build.inlined-p5"),
+			language.T("build.standalone"),
+			language.T("build.back"),
+			language.T("build.quit"),
+		}
 	}
 
 	input := strings.Join(append(infoLines, menuLines...), "\n")
@@ -328,8 +340,14 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 		case "quit":
 			os.Exit(0)
 		default:
-			single := key == "single" || key == "standalone"
-			inlineP5 := key == "inlined-p5" || key == "standalone"
+			var single, inlineP5 bool
+			if isFrag {
+				inlineP5 = key == "inline"
+				single = true
+			} else {
+				single = key == "single" || key == "standalone"
+				inlineP5 = key == "inlined-p5" || key == "standalone"
+			}
 
 			defaultOut := filepath.Join(cfg.SketchDir, "dist")
 			defaultOutDisplay := config.DisplayPath(defaultOut)

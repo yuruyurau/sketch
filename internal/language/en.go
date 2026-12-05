@@ -42,6 +42,8 @@ var En = cloneAndOverride(Default, map[string]string{
 	"build.single":        "single    : Single HTML (external p5)",
 	"build.inlined-p5":    "inlined-p5: HTML + JS (inlined p5)",
 	"build.standalone":    "standalone: Standalone HTML (all inlined)",
+	"build.shader":        "shader   : HTML + p5.js (CDN/local)",
+	"build.shader.inline": "inline   : Single HTML (p5.js inlined)",
 	"build.back":          "back      : Back",
 	"build.quit":          "quit      : Quit",
 	"build.outdir.prompt": "Output directory (empty Enter for %s): ",
