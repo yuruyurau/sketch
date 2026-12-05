@@ -309,12 +309,16 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 	}
 
 	isRecord := r.URL.Query().Has("record")
+	fps := s.cfg.Record.FPS
+	if fps <= 0 {
+		fps = 60
+	}
 
 	var html string
 	if isRecord {
-		html = renderShaderRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, recordDens, useBack)
+		html = renderShaderRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, recordDens, fps, useBack)
 	} else {
-		html = renderShaderHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, useBack)
+		html = renderShaderHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, fps, useBack)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

@@ -2,7 +2,7 @@ package server
 
 import "fmt"
 
-func renderShaderRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processed string, parsedDens, recordDens float64, useBack bool) string {
+func renderShaderRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processed string, parsedDens, recordDens float64, fps float64, useBack bool) string {
 	const vs = `#version 300 es
 in vec3 aPosition;
 uniform mat4 uModelViewMatrix;
@@ -40,6 +40,7 @@ const processedFrag = %q;
 const vs = %q;
 const PARSED_PIXEL_DENSITY = %f;
 const RECORD_PIXEL_DENSITY = %f;
+const TARGET_FPS = %f;
 const USE_BACK = %t;
 
 let sh;
@@ -76,7 +77,7 @@ function draw() {
 
   const d = pixelDensity();
   sh.setUniform("r", [width * d, height * d]);
-  sh.setUniform("t", millis() / 1000);
+  sh.setUniform("t", frameCount / TARGET_FPS);
   sh.setUniform("m", [mouseX / width, 1 - mouseY / height]);
   if (USE_BACK) sh.setUniform("b", back);
   rect(0, 0, width, height);
@@ -93,5 +94,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processed, vs, parsedDens, recordDens, useBack)
+</html>`, p5URL, sizeW, sizeH, hasSize, processed, vs, parsedDens, recordDens, fps, useBack)
 }

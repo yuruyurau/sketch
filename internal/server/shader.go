@@ -2,7 +2,7 @@ package server
 
 import "fmt"
 
-func renderShaderHTML(p5URL string, sizeW, sizeH int, hasSize bool, processed string, parsedDens float64, useBack bool) string {
+func renderShaderHTML(p5URL string, sizeW, sizeH int, hasSize bool, processed string, parsedDens float64, fps float64, useBack bool) string {
 	const vs = `#version 300 es
 in vec3 aPosition;
 uniform mat4 uModelViewMatrix;
@@ -44,6 +44,7 @@ const HAS_SIZE = %t;
 const processedFrag = %q;
 const vs = %q;
 const PARSED_PIXEL_DENSITY = %f;
+const TARGET_FPS = %f;
 const USE_BACK = %t;
 
 let sh;
@@ -79,7 +80,7 @@ function draw() {
   ortho();
   const d = pixelDensity();
   sh.setUniform("r", [width * d, height * d]);
-  sh.setUniform("t", millis() / 1000);
+  sh.setUniform("t", frameCount / TARGET_FPS);
   sh.setUniform("m", [mouseX / width, 1 - mouseY / height]);
   if (USE_BACK)sh.setUniform("b", back);
   rect(0, 0, width, height);
@@ -104,5 +105,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processed, vs, parsedDens, useBack)
+</html>`, p5URL, sizeW, sizeH, hasSize, processed, vs, parsedDens, fps, useBack)
 }
