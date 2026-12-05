@@ -18,7 +18,8 @@ type Spinner struct {
 func NewSpinner(msg string) *Spinner {
 	return &Spinner{
 		msg:    msg,
-		frames: []string{"-", "\\", "|", "/"},
+		// frames: []string{"-", "\\", "|", "/"},
+		frames: []string{"┆", "│", "┃", "╱", "─", "╲", "┃", "│", "┆"},
 		stop:   make(chan struct{}),
 	}
 }
