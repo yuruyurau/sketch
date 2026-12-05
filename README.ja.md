@@ -228,3 +228,10 @@ sketch
   creative coding向けの動画encodeスクリプト。  
   X / YouTube用に高品質で書き出せます。  
   vifmのコマンド例も記載しています。
+
+## Credits & Acknowledgments
+
+シェーダー関数の一部は、以下のオープンソースライブラリを参考にしています。公開してくださっている作者の皆様に感謝いたします。
+
+- **[Twigl](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)** by doxas — Shader utility snippets (`hsv`, `rotate3D`, `fsnoise`, etc.)
+- **[webgl-noise](https://github.com/ashima/webgl-noise)** by Ashima Arts & Stefan Gustavson (MIT License) — Simplex noise functions

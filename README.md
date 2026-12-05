@@ -228,3 +228,10 @@ sketch
   A video encoding script for creative coding.  
   High-quality output for X / YouTube.  
   Includes a vifm command example.
+
+## Credits & Acknowledgments
+
+Some shader helpers in this project are adapted from the following open-source libraries:
+
+- **[Twigl](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)** by doxas — Shader utility snippets (`hsv`, `rotate3D`, `fsnoise`, etc.)
+- **[webgl-noise](https://github.com/ashima/webgl-noise)** by Ashima Arts & Stefan Gustavson (MIT License) — Simplex noise functions

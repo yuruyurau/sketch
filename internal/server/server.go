@@ -19,6 +19,7 @@ import (
 
 	"github.com/fsnotify/fsnotify"
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/glsl"
 	"github.com/yuruyurau/sketch/internal/language"
 )
 
@@ -294,7 +295,7 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 
 	userCode := string(content)
 	sizeW, sizeH := parseSize(userCode)
-	processed := preprocessGLSL(userCode)
+	processed := glsl.Preprocess(userCode)
 
 	useBack := strings.Contains(userCode, "texture(b") ||
 		strings.Contains(userCode, "texture2D(b") ||
@@ -368,115 +369,6 @@ func parsePixelDensity(code string) float64 {
 		}
 	}
 	return 0
-}
-
-func preprocessGLSL(userCode string) string {
-	header := `#version 300 es
-precision highp float;
-out vec4 o;
-#define gl_FragColor o
-#define FC gl_FragCoord
-uniform vec2 r;
-uniform float t;
-uniform vec2 m;
-uniform sampler2D b;
-
-const float PI  = acos(-1.);
-const float PI2 = PI * 2.0;
-
-mat2 rotate2D(float a) {
-  return mat2(cos(a), sin(a), -sin(a), cos(a));
-}
-
-// Helpers from Twigl geekest (noise.glsl)
-// https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl
-// Simplex noise: Ashima Arts / stegu (MIT)
-// https://github.com/ashima/webgl-noise
-
-mat3 rotate3D(float angle, vec3 axis) {
-  vec3 a = normalize(axis);
-  float s = sin(angle);
-  float c = cos(angle);
-  float r = 1.0 - c;
-  return mat3(
-    a.x*a.x*r + c,       a.y*a.x*r + a.z*s,  a.z*a.x*r - a.y*s,
-    a.x*a.y*r - a.z*s,   a.y*a.y*r + c,       a.z*a.y*r + a.x*s,
-    a.x*a.z*r + a.y*s,   a.y*a.z*r - a.x*s,   a.z*a.z*r + c
-  );
-}
-
-vec3 hsv(float h, float s, float v) {
-  vec4 t = vec4(1.0, 2.0/3.0, 1.0/3.0, 3.0);
-  vec3 p = abs(fract(vec3(h) + t.xyz) * 6.0 - vec3(t.w));
-  return v * mix(vec3(t.x), clamp(p - vec3(t.x), 0.0, 1.0), s);
-}
-
-float fsnoise(vec2 c) {
-  return fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453);
-}
-float fsnoiseDigits(vec2 c) {
-  return fract(sin(dot(c, vec2(0.129898, 0.78233))) * 437.585453);
-}
-
-// --- Additional common noises ---
-
-// Value noise (simple, fast)
-float hash(vec2 p) {
-  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
-}
-float vnoise(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  f = f * f * (3.0 - 2.0 * f); // smoothstep
-  float a = hash(i);
-  float b = hash(i + vec2(1.0, 0.0));
-  float c = hash(i + vec2(0.0, 1.0));
-  float d = hash(i + vec2(1.0, 1.0));
-  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-}
-
-// Simple 2D Worley / cellular (F1 distance)
-float worley(vec2 p) {
-  vec2 i = floor(p);
-  vec2 f = fract(p);
-  float minDist = 1.0;
-  for (int y = -1; y <= 1; y++) {
-    for (int x = -1; x <= 1; x++) {
-      vec2 neighbor = vec2(float(x), float(y));
-      vec2 point = hash(i + neighbor) * vec2(1.0); // reuse hash as feature point
-      point = 0.5 + 0.5 * sin(6.2831 * point);     // better distribution
-      vec2 diff = neighbor + point - f;
-      minDist = min(minDist, length(diff));
-    }
-  }
-  return minDist;
-}
-
-// fbm (fractal Brownian motion) using vnoise
-float fbm(vec2 p, int octaves) {
-  float value = 0.0;
-  float amp = 0.5;
-  float freq = 1.0;
-  for (int i = 0; i < octaves; i++) {
-    value += amp * vnoise(p * freq);
-    freq *= 2.0;
-    amp *= 0.5;
-  }
-  return value;
-}
-
-// IQ-style improved hash (optional, better distribution)
-float hashIQ(vec2 p) {
-  vec3 p3 = fract(vec3(p.xyx) * 0.1031);
-  p3 += dot(p3, p3.yzx + 33.33);
-  return fract((p3.x + p3.y) * p3.z);
-}
-`
-
-	if !strings.Contains(userCode, "void main") {
-		userCode = "void main() {\n" + userCode + "\n}\n"
-	}
-	return header + userCode
 }
 
 func (s *Server) Watch() {
