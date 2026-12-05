@@ -120,23 +120,34 @@ Zed / VS Code の連携設定は [docs/editors.ja.md](docs/editors.ja.md) を参
 
 https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
-| Mode   | 説明                                          |
-| ------ | --------------------------------------------- |
-| today  | 今日のスケッチを開く（なければ作成）          |
-| fuzzy  | スケッチ内容をあいまい検索                    |
-| exact  | スケッチ内容を完全一致検索                    |
-| file   | ファイル名で検索                              |
-| add    | 新しいスケッチを作成                          |
-| record | スケッチを録画（ffmpeg が必要）               |
-| build  | 静的 HTML にバンドル（.mod.js は Bun が必要） |
-| sheet  | コンタクトシートを作成（ImageMagick が必要）  |
-| config | config.json を開く                            |
+| Mode   | 説明                                                              |
+| ------ | ----------------------------------------------------------------- |
+| today  | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag`。なければ作成） |
+| fuzzy  | スケッチ内容をあいまい検索                                        |
+| exact  | スケッチ内容を完全一致検索                                        |
+| file   | ファイル名で検索                                                  |
+| add    | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag`）               |
+| record | スケッチを録画（ffmpeg が必要）                                   |
+| build  | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                   |
+| sheet  | コンタクトシートを作成（ImageMagick が必要）                      |
+| config | config.json を開く                                                |
 
 詳細は [docs/modes.ja.md](docs/modes.ja.md) を参照。
 
+### スケッチの種類
+
+| 拡張子    | モード          | 説明                                                                                        |
+| --------- | --------------- | ------------------------------------------------------------------------------------------- |
+| `.js`     | Global          | 従来の p5.js グローバルモード。手軽に書き始められる一方、モジュールの `import` は使えない。 |
+| `.mod.js` | Instance        | p5.js のインスタンスモード。`import` / `export` によるモジュール分割が可能。                |
+| `.frag`   | Fragment shader | 純粋な GLSL フラグメントシェーダ。詳細は [docs/frag.ja.md](docs/frag.ja.md)。               |
+
+`today` や `add` でスケッチを作るときに種類を選べます。
+ファイル名がすでに上記の拡張子で終わっている場合は、その種類が自動で使われます。
+
 ### ファイルの置き方
 
-普段は **1ファイル**（`YYYY-MM-DD.js` や `.mod.js`）で管理します。  
+普段は **1ファイル**（`YYYY-MM-DD.js` / `.mod.js` / `.frag`）で管理します。
 サーバーのルートは開いたファイルがあるディレクトリになるので、同じ階層やサブフォルダにあるアセット・補助スクリプトは相対パスで読めます。`../` はブロックされます。
 
 ```
@@ -233,5 +244,5 @@ sketch
 
 シェーダー関数の一部は、以下のオープンソースライブラリを参考にしています。公開してくださっている作者の皆様に感謝いたします。
 
-- **[Twigl](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)** by doxas — Shader utility snippets (`hsv`, `rotate3D`, `fsnoise`, etc.)
+- **[Twigl](https://github.com/doxas/twigl)** by doxas — シェーダユーティリティスニペット（`hsv`、`rotate3D`、`fsnoise` など）。参照元: [`noise.glsl`](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)
 - **[webgl-noise](https://github.com/ashima/webgl-noise)** by Ashima Arts & Stefan Gustavson (MIT License) — Simplex noise functions

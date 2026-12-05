@@ -120,23 +120,34 @@ On launch you select a mode with fzf.
 
 https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
-| Mode   | Description                                        |
-| ------ | -------------------------------------------------- |
-| today  | Open today’s sketch. Create if it doesn’t exist.   |
-| fuzzy  | Fuzzy search in sketch contents                    |
-| exact  | Exact search in sketch contents                    |
-| file   | Search by filename                                 |
-| add    | Create a new sketch                                |
-| record | Record a sketch (requires ffmpeg)                  |
-| build  | Bundle into static HTML (Bun required for .mod.js) |
-| sheet  | Create a contact sheet (requires ImageMagick)      |
-| config | Open config.json                                   |
+| Mode   | Description                                                                    |
+| ------ | ------------------------------------------------------------------------------ |
+| today  | Open today’s sketch (`.js` / `.mod.js` / `.frag`). Create if it doesn’t exist. |
+| fuzzy  | Fuzzy search in sketch contents                                                |
+| exact  | Exact search in sketch contents                                                |
+| file   | Search by filename                                                             |
+| add    | Create a new sketch (`.js` / `.mod.js` / `.frag`)                              |
+| record | Record a sketch (requires ffmpeg)                                              |
+| build  | Bundle into static HTML (Bun required for `.mod.js`)                           |
+| sheet  | Create a contact sheet (requires ImageMagick)                                  |
+| config | Open config.json                                                               |
 
 See [docs/modes.md](docs/modes.md) for details.
 
+### Sketch types
+
+| Extension | Mode            | Description                                                                         |
+| --------- | --------------- | ----------------------------------------------------------------------------------- |
+| `.js`     | Global          | Classic p5.js global mode. Quick to start, but does not support ES module `import`. |
+| `.mod.js` | Instance        | p5.js instance mode. Supports `import` / `export`.                                  |
+| `.frag`   | Fragment shader | Pure GLSL fragment shader. See [docs/frag.md](docs/frag.md).                        |
+
+When creating a sketch with `today` or `add`, you can choose the type.
+If the filename already ends with one of the above extensions, that type is used automatically.
+
 ### File organization
 
-Most sketches are a single file (`YYYY-MM-DD.js` or `.mod.js`).  
+Most sketches are a single file (`YYYY-MM-DD.js`, `.mod.js`, or `.frag`).
 The local server roots at the directory of the opened file, so relative paths work for assets and helper scripts in the same folder or subfolders. `../` is blocked.
 
 ```
@@ -233,5 +244,5 @@ sketch
 
 Some shader helpers in this project are adapted from the following open-source libraries:
 
-- **[Twigl](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)** by doxas — Shader utility snippets (`hsv`, `rotate3D`, `fsnoise`, etc.)
+- **[Twigl](https://github.com/doxas/twigl)** by doxas — Shader utility snippets (`hsv`, `rotate3D`, `fsnoise`, etc.) from [`noise.glsl`](https://github.com/doxas/twigl/blob/master/src/shader_snippet/noise.glsl)
 - **[webgl-noise](https://github.com/ashima/webgl-noise)** by Ashima Arts & Stefan Gustavson (MIT License) — Simplex noise functions
