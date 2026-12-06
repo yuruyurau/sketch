@@ -79,6 +79,9 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 	}
 
 	url := fmt.Sprintf("http://localhost:%d/?record=1", rec.Port)
+	if rec.PixelDensity > 0 {
+		url += fmt.Sprintf("&pixelDensity=%g", rec.PixelDensity)
+	}
 
 	ready := false
 	for range 40 {

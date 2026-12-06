@@ -52,10 +52,11 @@ function setup() {
     w = SIZE_W;
     h = SIZE_H;
   }
+
   createCanvas(w, h, WEBGL);
 
-  let dens = PARSED_PIXEL_DENSITY;
-  if (dens <= 0) dens = RECORD_PIXEL_DENSITY;
+  let dens = RECORD_PIXEL_DENSITY;
+  if (dens <= 0) dens = PARSED_PIXEL_DENSITY;
   if (dens > 0) {
     pixelDensity(dens);
   }

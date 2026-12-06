@@ -273,6 +273,11 @@ func (s *Server) serveWrapped(w http.ResponseWriter, r *http.Request, jsPath str
 	var html string
 	if isRecord {
 		recordDens := s.cfg.Record.PixelDensity
+		if v := r.URL.Query().Get("pixelDensity"); v != "" {
+			if d, err := strconv.ParseFloat(v, 64); err == nil && d > 0 {
+				recordDens = d
+			}
+		}
 		if recordDens <= 0 {
 			recordDens = 1.0
 		}
@@ -305,6 +310,11 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 	parsedDens := parsePixelDensity(userCode)
 
 	recordDens := s.cfg.Record.PixelDensity
+	if v := r.URL.Query().Get("pixelDensity"); v != "" {
+		if d, err := strconv.ParseFloat(v, 64); err == nil && d > 0 {
+			recordDens = d
+		}
+	}
 	if recordDens <= 0 {
 		recordDens = 1.0
 	}
