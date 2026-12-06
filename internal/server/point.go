@@ -71,6 +71,10 @@ function setup() {
   shader(sh);
   noStroke();
   gl = drawingContext;
+
+  gl.enable(gl.BLEND);
+  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  // gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 }
 
 function draw() {
@@ -105,6 +109,7 @@ function draw() {
   if (sh && sh._glProgram) {
     gl.useProgram(sh._glProgram);
   }
+
   gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
 }
 
