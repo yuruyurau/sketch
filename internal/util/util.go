@@ -31,6 +31,8 @@ func EnsureTemplate(path string) {
 			tmpl = sketchModTemplate
 		case strings.HasSuffix(strings.ToLower(path), ".frag"):
 			tmpl = fragTemplate
+		case strings.HasSuffix(strings.ToLower(path), ".vert"):
+			tmpl = vertTemplate
 		default:
 			tmpl = sketchTemplate
 		}
@@ -66,6 +68,23 @@ const fragTemplate = `// pixelDensity: 1
 
 vec2 p = (FC.xy * 2.0 - r) / min(r.x, r.y);
 o = vec4(0.5 + 0.5 * sin(t + p.x * 8.0), 0.5, 0.5, 1.0);`
+
+const vertTemplate = `// pixelDensity: 1
+// background: 30
+// p: 3000
+
+float i = float(gl_VertexID);
+float n = 3000.0;
+
+float phi = acos(1.0 - 2.0 * (i + 0.5) / n);
+float theta = PI * (2.0 + sqrt(5.0)) * i + t;
+
+float r = 180.0;
+vec3 pos = vec3(sin(phi) * cos(theta), cos(phi), sin(phi) * sin(theta)) * r;
+
+gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(pos, 1.0);
+gl_PointSize = 2.0 ;
+outColor = vec4(vec3(0.5+0.5*sin(theta+sin(t*8.+phi*vec3(1, 2, 3)))), 1.0);`
 
 func EvalIntExpr(expr string) (int, error) {
 	expr = strings.TrimSpace(expr)

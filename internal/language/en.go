@@ -17,11 +17,13 @@ var En = cloneAndOverride(Default, map[string]string{
 	"today.both.global":   "global  : %s.js",
 	"today.both.instance": "instance: %s.mod.js",
 	"today.both.frag":     "frag    : %s.frag",
+	"today.both.vert":     "vert    : %s.vert",
 	"today.both.back":     "back    : Back to mode selection",
 
 	"today.new.global":   "global   : Global mode (.js)",
 	"today.new.instance": "instance : Instance mode (.mod.js)",
 	"today.new.frag":     "frag     : Fragment shader (.frag)",
+	"today.new.vert":     "vert     : point rendering (.vert)",
 	"today.new.back":     "back     : Back to mode selection",
 
 	// add
@@ -30,6 +32,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"add.global":   "global   : Global mode (.js)",
 	"add.instance": "instance : Instance mode (.mod.js)",
 	"add.frag":     "frag     : Fragment shader (.frag)",
+	"add.vert":     "vert     : point rendering (.vert)",
 	"add.back":     "back     : Back to mode selection",
 
 	// build

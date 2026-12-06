@@ -60,21 +60,25 @@ func RunInteractive(cfg config.Config) {
 			jsPath := filepath.Join(cfg.SketchDir, today+".js")
 			modPath := filepath.Join(cfg.SketchDir, today+".mod.js")
 			fragPath := filepath.Join(cfg.SketchDir, today+".frag")
+			vertPath := filepath.Join(cfg.SketchDir, today+".vert")
 
 			jsExists := config.FileExists(jsPath)
 			modExists := config.FileExists(modPath)
 			fragExists := config.FileExists(fragPath)
+			vertExists := config.FileExists(vertPath)
 
 			var path string
 
 			switch {
-			case jsExists && !modExists && !fragExists:
+			case jsExists && !modExists && !fragExists && !vertExists:
 				path = jsPath
-			case modExists && !jsExists && !fragExists:
+			case modExists && !jsExists && !fragExists && !vertExists:
 				path = modPath
-			case fragExists && !jsExists && !modExists:
+			case fragExists && !jsExists && !modExists && !vertExists:
 				path = fragPath
-			case jsExists || modExists || fragExists:
+			case vertExists && !jsExists && !modExists && !fragExists:
+				path = vertPath
+			case jsExists || modExists || fragExists || vertExists:
 				opts := []string{}
 				if jsExists {
 					opts = append(opts, language.T("today.both.global", today))
@@ -84,6 +88,9 @@ func RunInteractive(cfg config.Config) {
 				}
 				if fragExists {
 					opts = append(opts, language.T("today.both.frag", today))
+				}
+				if vertExists {
+					opts = append(opts, language.T("today.both.vert", today))
 				}
 				opts = append(opts, language.T("today.both.back"))
 
@@ -107,6 +114,8 @@ func RunInteractive(cfg config.Config) {
 					path = modPath
 				case strings.HasPrefix(trimmed, "frag"):
 					path = fragPath
+				case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
+					path = vertPath
 				default:
 					path = jsPath
 				}
@@ -115,6 +124,7 @@ func RunInteractive(cfg config.Config) {
 					language.T("today.new.global"),
 					language.T("today.new.instance"),
 					language.T("today.new.frag"),
+					language.T("today.new.vert"),
 					language.T("today.new.back"),
 				}, "\n"), []string{
 					"--prompt", "> ",
@@ -136,6 +146,8 @@ func RunInteractive(cfg config.Config) {
 					path = modPath
 				case strings.HasPrefix(trimmed, "frag"):
 					path = fragPath
+				case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
+					path = vertPath
 				default:
 					path = jsPath
 				}
@@ -167,6 +179,9 @@ func RunInteractive(cfg config.Config) {
 			case strings.HasSuffix(lower, ".frag"):
 				ext = ".frag"
 				base = name[:len(name)-len(".frag")]
+			case strings.HasSuffix(lower, ".vert"):
+				ext = ".vert"
+				base = name[:len(name)-len(".vert")]
 			}
 
 			if strings.TrimSpace(base) == "" {
@@ -179,6 +194,7 @@ func RunInteractive(cfg config.Config) {
 					language.T("add.global"),
 					language.T("add.instance"),
 					language.T("add.frag"),
+					language.T("add.vert"),
 					language.T("add.back"),
 				}, "\n"), []string{
 					"--prompt", "> ",
@@ -200,6 +216,8 @@ func RunInteractive(cfg config.Config) {
 					ext = ".mod.js"
 				case strings.HasPrefix(trimmed, "frag"):
 					ext = ".frag"
+				case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
+					ext = ".vert"
 				default:
 					ext = ".js"
 				}
@@ -272,6 +290,7 @@ func RunInteractive(cfg config.Config) {
 func RunBuildInteractive(cfg config.Config, jsPath string) {
 	p5Info := resolveP5Display(cfg)
 	isFrag := strings.HasSuffix(strings.ToLower(jsPath), ".frag")
+	isVert := strings.HasSuffix(strings.ToLower(jsPath), ".vert")
 
 	rel, err := filepath.Rel(cfg.SketchDir, jsPath)
 	if err != nil {
@@ -289,7 +308,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 	}
 
 	var menuLines []string
-	if isFrag {
+	if isFrag || isVert {
 		menuLines = []string{
 			sketchLine,
 			language.T("build.shader"),
@@ -341,7 +360,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 			os.Exit(0)
 		default:
 			var single, inlineP5 bool
-			if isFrag {
+			if isFrag || isVert {
 				inlineP5 = key == "inline"
 				single = true
 			} else {

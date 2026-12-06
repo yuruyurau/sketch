@@ -54,6 +54,10 @@ func RunBuild(cfg config.Config, args []string) {
 		buildShader(cfg, abs, *outdir, *inlineP5)
 		return
 	}
+	if strings.HasSuffix(strings.ToLower(abs), ".vert") {
+		buildPoint(cfg, abs, *outdir, *inlineP5)
+		return
+	}
 
 	isModule := strings.HasSuffix(filepath.Base(abs), ".mod.js")
 
@@ -342,6 +346,37 @@ func buildShader(cfg config.Config, fragPath, outdir string, inlineP5 bool) {
 	fmt.Printf(language.T("build.done.single")+"\n", config.DisplayPath(outPath))
 }
 
+func buildPoint(cfg config.Config, vertPath, outdir string, inlineP5 bool) {
+	content, err := os.ReadFile(vertPath)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	userCode := string(content)
+
+	sizeW, sizeH := parseSize(userCode)
+	points := parsePoints(userCode)
+	proj := parseProj(userCode)
+	bg := parseBackground(userCode)
+	processedVS := glsl.PreprocessVertex(userCode)
+
+	p5Content, p5Src, err := resolveP5ForBuild(cfg, outdir, inlineP5)
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+
+	html := generatePointHTML(p5Content, p5Src, processedVS, points, sizeW, sizeH, sizeW > 0, proj, bg, inlineP5)
+
+	base := strings.TrimSuffix(filepath.Base(vertPath), filepath.Ext(vertPath))
+	outPath := filepath.Join(outdir, base+".html")
+	if err := os.WriteFile(outPath, []byte(html), 0o644); err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(1)
+	}
+	fmt.Printf(language.T("build.done.single")+"\n", config.DisplayPath(outPath))
+}
+
 func generateShaderHTML(p5Content, p5Src, processed string, sizeW, sizeH int, hasSize, useBack, inlineP5 bool) string {
 	const vs = `#version 300 es
 in vec3 aPosition;
@@ -443,6 +478,152 @@ function windowResized() {
 </html>`, p5Tag, sizeW, sizeH, hasSize, processed, vs, useBack)
 }
 
+func generatePointHTML(p5Content, p5Src, processedVS string, points, sizeW, sizeH int, hasSize bool, proj projConfig, bg bgConfig, inlineP5 bool) string {
+	argsJS := "[]"
+	if len(proj.args) > 0 {
+		parts := make([]string, len(proj.args))
+		for i, v := range proj.args {
+			parts[i] = fmt.Sprintf("%g", v)
+		}
+		argsJS = "[" + strings.Join(parts, ",") + "]"
+	}
+
+	var p5Tag string
+	if inlineP5 && p5Content != "" {
+		p5Tag = fmt.Sprintf("<script>%s</script>", p5Content)
+	} else if p5Src != "" {
+		p5Tag = fmt.Sprintf(`<script src="%s"></script>`, p5Src)
+	}
+
+	const fixedPointFS = `#version 300 es
+precision highp float;
+in vec4 outColor;
+out vec4 o;
+void main() {
+  float d = length(gl_PointCoord - 0.5);
+  if (d > 0.5) discard;
+  o = outColor;
+}`
+
+	return fmt.Sprintf(`<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<style>
+html, body { margin:0; width:100%%; height:100%%; background:#030303; overflow:hidden; display:flex; justify-content:center; align-items:center; }
+canvas { display:block; width:auto !important; height:auto !important; max-width:100%%; max-height:100%%; }
+</style>
+%s
+</head>
+<body>
+<script>
+const SIZE_W = %d;
+const SIZE_H = %d;
+const HAS_SIZE = %t;
+const processedVS = %q;
+const fs = %q;
+const NUM_POINTS = %d;
+const PROJ_MODE = %q;
+const PROJ_ARGS = %s;
+const BG = %s;
+
+let sh, gl;
+
+function setup() {
+  let w = 400, h = 400;
+  if (HAS_SIZE) {
+    w = SIZE_W;
+    h = SIZE_H;
+  } else {
+    w = windowWidth;
+    h = windowHeight;
+  }
+  createCanvas(w, h, WEBGL);
+
+  setProjection();
+
+  sh = createShader(processedVS, fs);
+  shader(sh);
+  noStroke();
+  gl = drawingContext;
+}
+
+function draw() {
+  background(%s);
+
+  try {
+    if (typeof p5 !== "undefined" && p5.instance && p5.instance._renderer) {
+      orbitControl();
+    }
+  } catch (e) {}
+
+  shader(sh);
+  const d = pixelDensity();
+  sh.setUniform("r", [width * d, height * d]);
+  sh.setUniform("t", millis() / 1000);
+  sh.setUniform("m", [mouseX / width, 1.0 - mouseY / height]);
+
+  const pInst = (typeof p5 !== "undefined") ? p5.instance : null;
+  const renderer = pInst && pInst._renderer;
+
+  if (renderer) {
+    const cam = renderer.states?.curCamera ?? renderer._curCamera;
+    if (cam && cam.cameraMatrix && cam.cameraMatrix.mat4) {
+      sh.setUniform("uModelViewMatrix", cam.cameraMatrix.mat4);
+    }
+    if (renderer.uPMatrix && renderer.uPMatrix.mat4) {
+      sh.setUniform("uProjectionMatrix", renderer.uPMatrix.mat4);
+    }
+  }
+
+  if (sh && sh._glProgram) {
+    gl.useProgram(sh._glProgram);
+  }
+  gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
+}
+
+function windowResized() {
+  if (!HAS_SIZE) {
+    resizeCanvas(windowWidth, windowHeight);
+    setProjection();
+  }
+}
+
+function setProjection() {
+  if (PROJ_MODE === "perspective") {
+    const fovy = (PROJ_ARGS.length > 0 ? PROJ_ARGS[0] : 60) * Math.PI / 180;
+    const aspect = PROJ_ARGS.length > 1 ? PROJ_ARGS[1] : width / height;
+    const near = PROJ_ARGS.length > 2 ? PROJ_ARGS[2] : 0.1;
+    const far = PROJ_ARGS.length > 3 ? PROJ_ARGS[3] : 2000;
+    perspective(fovy, aspect, near, far);
+  } else {
+    let l, r, b, t, n, f;
+    if (PROJ_ARGS.length >= 4) {
+      l = PROJ_ARGS[0];
+      r = PROJ_ARGS[1];
+      b = PROJ_ARGS[2];
+      t = PROJ_ARGS[3];
+      n = PROJ_ARGS.length > 4 ? PROJ_ARGS[4] : -2000;
+      f = PROJ_ARGS.length > 5 ? PROJ_ARGS[5] : 2000;
+    } else {
+      const halfH = 460;
+      const aspect = width / height;
+      l = -halfH * aspect;
+      r =  halfH * aspect;
+      b = -halfH;
+      t =  halfH;
+      n = -2000;
+      f =  2000;
+    }
+    ortho(l, r, b, t, n, f);
+  }
+}
+</script>
+</body>
+</html>`, p5Tag, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, proj.mode, argsJS, bg.code, bg.code)
+}
+
 func parseSize(code string) (int, int) {
 	for line := range strings.SplitSeq(code, "\n") {
 		line = strings.TrimSpace(line)
@@ -460,4 +641,81 @@ func parseSize(code string) (int, int) {
 		}
 	}
 	return 0, 0
+}
+
+func parsePoints(code string) int {
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// p:"); ok {
+			rest = strings.TrimSpace(rest)
+			if n, err := strconv.Atoi(rest); err == nil && n > 0 {
+				return n
+			}
+		}
+	}
+	return 10000
+}
+
+type projConfig struct {
+	mode string
+	args []float64
+}
+
+func parseProj(code string) projConfig {
+	cfg := projConfig{mode: "ortho"}
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// proj:"); ok {
+			fields := strings.Fields(rest)
+			if len(fields) == 0 {
+				continue
+			}
+			cfg.mode = strings.ToLower(fields[0])
+			cfg.args = nil
+			for _, f := range fields[1:] {
+				if v, err := strconv.ParseFloat(f, 64); err == nil {
+					cfg.args = append(cfg.args, v)
+				}
+			}
+			return cfg
+		}
+	}
+	return cfg
+}
+
+type bgConfig struct {
+	code string
+}
+
+func parseBackground(code string) bgConfig {
+	cfg := bgConfig{code: "0"}
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// background:"); ok {
+			rest = strings.TrimSpace(rest)
+			if rest == "" {
+				return cfg
+			}
+			if strings.HasPrefix(rest, "#") {
+				cfg.code = fmt.Sprintf("%q", rest)
+				return cfg
+			}
+			fields := strings.Fields(rest)
+			switch len(fields) {
+			case 1, 2, 3, 4:
+				ok := true
+				for _, f := range fields {
+					if _, err := strconv.Atoi(f); err != nil {
+						ok = false
+						break
+					}
+				}
+				if ok {
+					cfg.code = strings.Join(fields, ", ")
+				}
+			}
+			return cfg
+		}
+	}
+	return cfg
 }
