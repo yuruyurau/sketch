@@ -281,9 +281,9 @@ func (s *Server) serveWrapped(w http.ResponseWriter, r *http.Request, jsPath str
 		if recordDens <= 0 {
 			recordDens = 1.0
 		}
-		html = renderSketchRecordHTML(s.p5URL, src, scriptTag, recordDens)
+		html = renderSketchRecordHTML(s.p5URL, scriptTag, recordDens)
 	} else {
-		html = renderSketchHTML(s.p5URL, src, scriptTag)
+		html = renderSketchHTML(s.p5URL, scriptTag)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")

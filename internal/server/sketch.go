@@ -4,7 +4,7 @@ import (
 	"fmt"
 )
 
-func renderSketchHTML(p5URL, src, scriptTag string) string {
+func renderSketchHTML(p5URL, scriptTag string) string {
 	return fmt.Sprintf(`<!DOCTYPE html>
 <html>
 <head>
