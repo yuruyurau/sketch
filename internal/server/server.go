@@ -209,13 +209,18 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 	if !hasRaw {
 		if upath == "/" {
 			for _, t := range s.targets {
-				if strings.HasSuffix(strings.ToLower(t), ".js") || strings.HasSuffix(strings.ToLower(t), ".frag") {
+				lower := strings.ToLower(t)
+				if strings.HasSuffix(lower, ".js") ||
+					strings.HasSuffix(lower, ".frag") ||
+					strings.HasSuffix(lower, ".vert") {
 					isMainSketch = true
 					mainPath = t
 					break
 				}
 			}
-		} else if strings.HasSuffix(upath, ".js") {
+		} else if strings.HasSuffix(upath, ".js") ||
+			strings.HasSuffix(upath, ".frag") ||
+			strings.HasSuffix(upath, ".vert") {
 			base := filepath.Base(upath)
 			for _, t := range s.targets {
 				if filepath.Base(t) == base {
@@ -255,8 +260,13 @@ func (s *Server) handleRequest(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) serveWrapped(w http.ResponseWriter, r *http.Request, jsPath string) {
-	if strings.HasSuffix(strings.ToLower(jsPath), ".frag") {
+	lower := strings.ToLower(jsPath)
+	if strings.HasSuffix(lower, ".frag") {
 		s.serveShaderWrapped(w, r, jsPath)
+		return
+	}
+	if strings.HasSuffix(lower, ".vert") {
+		s.servePointWrapped(w, r, jsPath)
 		return
 	}
 
@@ -379,6 +389,105 @@ func parsePixelDensity(code string) float64 {
 		}
 	}
 	return 0
+}
+
+func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertPath string) {
+	content, err := os.ReadFile(vertPath)
+	if err != nil {
+		http.Error(w, "failed to read vertex shader", 500)
+		return
+	}
+	userCode := string(content)
+
+	sizeW, sizeH := parseSize(userCode)
+	points := parsePoints(userCode)
+	parsedDens := parsePixelDensity(userCode)
+	processedVS := preprocessVertex(userCode)
+	proj := parseProj(userCode)
+
+	recordDens := s.cfg.Record.PixelDensity
+	if v := r.URL.Query().Get("pixelDensity"); v != "" {
+		if d, err := strconv.ParseFloat(v, 64); err == nil && d > 0 {
+			recordDens = d
+		}
+	}
+	if recordDens <= 0 {
+		recordDens = 1.0
+	}
+
+	isRecord := r.URL.Query().Has("record")
+	fps := s.cfg.Record.FPS
+	if fps <= 0 {
+		fps = 60
+	}
+
+	var html string
+	if isRecord {
+		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj)
+	} else {
+		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj)
+	}
+
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("Cache-Control", "no-store")
+	w.Write([]byte(html))
+}
+
+func parsePoints(code string) int {
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// p:"); ok {
+			rest = strings.TrimSpace(rest)
+			if n, err := strconv.Atoi(rest); err == nil && n > 0 {
+				return n
+			}
+		}
+	}
+	return 10000
+}
+
+func preprocessVertex(userCode string) string {
+	const header = `#version 300 es
+precision highp float;
+out vec4 outColor;
+uniform vec2 r;
+uniform float t;
+uniform vec2 m;
+uniform mat4 uModelViewMatrix;
+uniform mat4 uProjectionMatrix;
+
+`
+	if !strings.Contains(userCode, "void main") {
+		userCode = "void main() {\n" + userCode + "\n}\n"
+	}
+	return header + userCode
+}
+
+type projConfig struct {
+	mode string
+	args []float64
+}
+
+func parseProj(code string) projConfig {
+	cfg := projConfig{mode: "ortho"}
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// proj:"); ok {
+			fields := strings.Fields(rest)
+			if len(fields) == 0 {
+				continue
+			}
+			cfg.mode = strings.ToLower(fields[0])
+			cfg.args = nil
+			for _, f := range fields[1:] {
+				if v, err := strconv.ParseFloat(f, 64); err == nil {
+					cfg.args = append(cfg.args, v)
+				}
+			}
+			return cfg
+		}
+	}
+	return cfg
 }
 
 func (s *Server) Watch() {
