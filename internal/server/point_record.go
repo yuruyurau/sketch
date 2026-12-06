@@ -5,7 +5,7 @@ import (
 	"strings"
 )
 
-func renderPointRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, recordDens, fps float64, proj projConfig) string {
+func renderPointRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, recordDens, fps float64, proj projConfig, bg bgConfig) string {
 	argsJS := "[]"
 	if len(proj.args) > 0 {
 		parts := make([]string, len(proj.args))
@@ -47,10 +47,8 @@ function setup() {
   if (HAS_SIZE) {
     w = SIZE_W;
     h = SIZE_H;
-  } else {
-    w = windowWidth;
-    h = windowHeight;
   }
+
   createCanvas(w, h, WEBGL);
 
   let dens = RECORD_PIXEL_DENSITY;
@@ -66,7 +64,7 @@ function setup() {
 }
 
 function draw() {
-  background(0);
+  background(%s);
 
   shader(sh);
   const d = pixelDensity();
@@ -136,5 +134,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, recordDens, fps, proj.mode, argsJS)
+</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, recordDens, fps, proj.mode, argsJS, bg.code)
 }

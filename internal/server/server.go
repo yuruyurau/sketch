@@ -402,8 +402,9 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 	sizeW, sizeH := parseSize(userCode)
 	points := parsePoints(userCode)
 	parsedDens := parsePixelDensity(userCode)
-	processedVS := preprocessVertex(userCode)
+	processedVS := glsl.PreprocessVertex(userCode)
 	proj := parseProj(userCode)
+	bg := parseBackground(userCode)
 
 	recordDens := s.cfg.Record.PixelDensity
 	if v := r.URL.Query().Get("pixelDensity"); v != "" {
@@ -423,9 +424,9 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 
 	var html string
 	if isRecord {
-		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj)
+		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj, bg)
 	} else {
-		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj)
+		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj, bg)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -444,23 +445,6 @@ func parsePoints(code string) int {
 		}
 	}
 	return 10000
-}
-
-func preprocessVertex(userCode string) string {
-	const header = `#version 300 es
-precision highp float;
-out vec4 outColor;
-uniform vec2 r;
-uniform float t;
-uniform vec2 m;
-uniform mat4 uModelViewMatrix;
-uniform mat4 uProjectionMatrix;
-
-`
-	if !strings.Contains(userCode, "void main") {
-		userCode = "void main() {\n" + userCode + "\n}\n"
-	}
-	return header + userCode
 }
 
 type projConfig struct {
@@ -482,6 +466,43 @@ func parseProj(code string) projConfig {
 			for _, f := range fields[1:] {
 				if v, err := strconv.ParseFloat(f, 64); err == nil {
 					cfg.args = append(cfg.args, v)
+				}
+			}
+			return cfg
+		}
+	}
+	return cfg
+}
+
+type bgConfig struct {
+	code string
+}
+
+func parseBackground(code string) bgConfig {
+	cfg := bgConfig{code: "0"}
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// background:"); ok {
+			rest = strings.TrimSpace(rest)
+			if rest == "" {
+				return cfg
+			}
+			if strings.HasPrefix(rest, "#") {
+				cfg.code = fmt.Sprintf("%q", rest)
+				return cfg
+			}
+			fields := strings.Fields(rest)
+			switch len(fields) {
+			case 1, 2, 3, 4:
+				ok := true
+				for _, f := range fields {
+					if _, err := strconv.Atoi(f); err != nil {
+						ok = false
+						break
+					}
+				}
+				if ok {
+					cfg.code = strings.Join(fields, ", ")
 				}
 			}
 			return cfg

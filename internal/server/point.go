@@ -15,7 +15,7 @@ void main() {
   o = outColor;
 }`
 
-func renderPointHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, fps float64, proj projConfig) string {
+func renderPointHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, fps float64, proj projConfig, bg bgConfig) string {
 	argsJS := "[]"
 	if len(proj.args) > 0 {
 		parts := make([]string, len(proj.args))
@@ -72,8 +72,14 @@ function setup() {
 }
 
 function draw() {
-  background(0);
-  orbitControl();
+  background(%s);
+
+  try {
+    if (typeof p5 !== "undefined" && p5.instance && p5.instance._renderer) {
+      orbitControl();
+    }
+  } catch (e) {
+  }
 
   shader(sh);
   const d = pixelDensity();
@@ -143,5 +149,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, fps, proj.mode, argsJS)
+</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, fps, proj.mode, argsJS, bg.code)
 }
