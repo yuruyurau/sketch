@@ -3,6 +3,8 @@ package server
 import (
 	"fmt"
 	"strings"
+
+	"github.com/yuruyurau/sketch/internal/parser"
 )
 
 const fixedPointFS = `#version 300 es
@@ -15,11 +17,11 @@ void main() {
   o = outColor;
 }`
 
-func renderPointHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, fps float64, proj projConfig, bg bgConfig) string {
+func renderPointHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, fps float64, proj parser.ProjConfig, bg parser.BgConfig) string {
 	argsJS := "[]"
-	if len(proj.args) > 0 {
-		parts := make([]string, len(proj.args))
-		for i, v := range proj.args {
+	if len(proj.Args) > 0 {
+		parts := make([]string, len(proj.Args))
+		for i, v := range proj.Args {
 			parts[i] = fmt.Sprintf("%g", v)
 		}
 		argsJS = "[" + strings.Join(parts, ",") + "]"
@@ -149,5 +151,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, fps, proj.mode, argsJS, bg.code)
+</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, fps, proj.Mode, argsJS, bg.Code)
 }

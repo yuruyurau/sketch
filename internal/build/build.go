@@ -8,13 +8,13 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"time"
 
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/glsl"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/parser"
 )
 
 func RunBuild(cfg config.Config, args []string) {
@@ -322,7 +322,7 @@ func buildShader(cfg config.Config, fragPath, outdir string, inlineP5 bool) {
 	}
 
 	userCode := string(content)
-	sizeW, sizeH := parseSize(userCode)
+	sizeW, sizeH := parser.ParseSize(userCode)
 	processed := glsl.Preprocess(userCode)
 	useBack := strings.Contains(userCode, "texture(b") ||
 		strings.Contains(userCode, "texture2D(b") ||
@@ -354,10 +354,10 @@ func buildPoint(cfg config.Config, vertPath, outdir string, inlineP5 bool) {
 	}
 	userCode := string(content)
 
-	sizeW, sizeH := parseSize(userCode)
-	points := parsePoints(userCode)
-	proj := parseProj(userCode)
-	bg := parseBackground(userCode)
+	sizeW, sizeH := parser.ParseSize(userCode)
+	points := parser.ParsePoints(userCode)
+	proj := parser.ParseProj(userCode)
+	bg := parser.ParseBackground(userCode)
 	processedVS := glsl.PreprocessVertex(userCode)
 
 	p5Content, p5Src, err := resolveP5ForBuild(cfg, outdir, inlineP5)
@@ -478,11 +478,11 @@ function windowResized() {
 </html>`, p5Tag, sizeW, sizeH, hasSize, processed, vs, useBack)
 }
 
-func generatePointHTML(p5Content, p5Src, processedVS string, points, sizeW, sizeH int, hasSize bool, proj projConfig, bg bgConfig, inlineP5 bool) string {
+func generatePointHTML(p5Content, p5Src, processedVS string, points, sizeW, sizeH int, hasSize bool, proj parser.ProjConfig, bg parser.BgConfig, inlineP5 bool) string {
 	argsJS := "[]"
-	if len(proj.args) > 0 {
-		parts := make([]string, len(proj.args))
-		for i, v := range proj.args {
+	if len(proj.Args) > 0 {
+		parts := make([]string, len(proj.Args))
+		for i, v := range proj.Args {
 			parts[i] = fmt.Sprintf("%g", v)
 		}
 		argsJS = "[" + strings.Join(parts, ",") + "]"
@@ -621,101 +621,5 @@ function setProjection() {
 }
 </script>
 </body>
-</html>`, p5Tag, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, proj.mode, argsJS, bg.code, bg.code)
-}
-
-func parseSize(code string) (int, int) {
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// size:"); ok {
-			rest = strings.TrimSpace(rest)
-			rest = strings.ReplaceAll(rest, "x", " ")
-			parts := strings.Fields(rest)
-			if len(parts) >= 2 {
-				w, _ := strconv.Atoi(parts[0])
-				h, _ := strconv.Atoi(parts[1])
-				if w > 0 && h > 0 {
-					return w, h
-				}
-			}
-		}
-	}
-	return 0, 0
-}
-
-func parsePoints(code string) int {
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// p:"); ok {
-			rest = strings.TrimSpace(rest)
-			if n, err := strconv.Atoi(rest); err == nil && n > 0 {
-				return n
-			}
-		}
-	}
-	return 10000
-}
-
-type projConfig struct {
-	mode string
-	args []float64
-}
-
-func parseProj(code string) projConfig {
-	cfg := projConfig{mode: "ortho"}
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// proj:"); ok {
-			fields := strings.Fields(rest)
-			if len(fields) == 0 {
-				continue
-			}
-			cfg.mode = strings.ToLower(fields[0])
-			cfg.args = nil
-			for _, f := range fields[1:] {
-				if v, err := strconv.ParseFloat(f, 64); err == nil {
-					cfg.args = append(cfg.args, v)
-				}
-			}
-			return cfg
-		}
-	}
-	return cfg
-}
-
-type bgConfig struct {
-	code string
-}
-
-func parseBackground(code string) bgConfig {
-	cfg := bgConfig{code: "0"}
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// background:"); ok {
-			rest = strings.TrimSpace(rest)
-			if rest == "" {
-				return cfg
-			}
-			if strings.HasPrefix(rest, "#") {
-				cfg.code = fmt.Sprintf("%q", rest)
-				return cfg
-			}
-			fields := strings.Fields(rest)
-			switch len(fields) {
-			case 1, 2, 3, 4:
-				ok := true
-				for _, f := range fields {
-					if _, err := strconv.Atoi(f); err != nil {
-						ok = false
-						break
-					}
-				}
-				if ok {
-					cfg.code = strings.Join(fields, ", ")
-				}
-			}
-			return cfg
-		}
-	}
-	return cfg
+</html>`, p5Tag, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, proj.Mode, argsJS, bg.Code, bg.Code)
 }

@@ -21,6 +21,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/glsl"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/parser"
 )
 
 func RunServer(cfg config.Config, noOpen bool) {
@@ -309,7 +310,7 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 	}
 
 	userCode := string(content)
-	sizeW, sizeH := parseSize(userCode)
+	sizeW, sizeH := parser.ParseSize(userCode)
 	processed := glsl.Preprocess(userCode)
 
 	useBack := strings.Contains(userCode, "texture(b") ||
@@ -317,7 +318,7 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 		strings.Contains(userCode, "texture( b") ||
 		strings.Contains(userCode, "texture2D( b")
 
-	parsedDens := parsePixelDensity(userCode)
+	parsedDens := parser.ParsePixelDensity(userCode)
 
 	recordDens := s.cfg.Record.PixelDensity
 	if v := r.URL.Query().Get("pixelDensity"); v != "" {
@@ -347,50 +348,6 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 	w.Write([]byte(html))
 }
 
-func parseSize(code string) (int, int) {
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// size:"); ok {
-			rest = strings.TrimSpace(rest)
-			rest = strings.ReplaceAll(rest, "x", " ")
-			parts := strings.Fields(rest)
-			if len(parts) >= 2 {
-				w, _ := strconv.Atoi(parts[0])
-				h, _ := strconv.Atoi(parts[1])
-				if w > 0 && h > 0 {
-					return w, h
-				}
-			}
-		}
-	}
-	return 0, 0
-}
-
-func parsePixelDensity(code string) float64 {
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		lower := strings.ToLower(line)
-
-		var rest string
-		var ok bool
-		switch {
-		case strings.HasPrefix(lower, "// pixeldensity:"):
-			rest, ok = strings.CutPrefix(lower, "// pixeldensity:")
-		default:
-			continue
-		}
-		if !ok {
-			continue
-		}
-
-		rest = strings.TrimSpace(rest)
-		if d, err := strconv.ParseFloat(rest, 64); err == nil && d > 0 {
-			return d
-		}
-	}
-	return 0
-}
-
 func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertPath string) {
 	content, err := os.ReadFile(vertPath)
 	if err != nil {
@@ -399,12 +356,12 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 	}
 	userCode := string(content)
 
-	sizeW, sizeH := parseSize(userCode)
-	points := parsePoints(userCode)
-	parsedDens := parsePixelDensity(userCode)
+	sizeW, sizeH := parser.ParseSize(userCode)
+	parsedDens := parser.ParsePixelDensity(userCode)
 	processedVS := glsl.PreprocessVertex(userCode)
-	proj := parseProj(userCode)
-	bg := parseBackground(userCode)
+	points := parser.ParsePoints(userCode)
+	proj := parser.ParseProj(userCode)
+	bg := parser.ParseBackground(userCode)
 
 	recordDens := s.cfg.Record.PixelDensity
 	if v := r.URL.Query().Get("pixelDensity"); v != "" {
@@ -432,83 +389,6 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("Cache-Control", "no-store")
 	w.Write([]byte(html))
-}
-
-func parsePoints(code string) int {
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// p:"); ok {
-			rest = strings.TrimSpace(rest)
-			if n, err := strconv.Atoi(rest); err == nil && n > 0 {
-				return n
-			}
-		}
-	}
-	return 10000
-}
-
-type projConfig struct {
-	mode string
-	args []float64
-}
-
-func parseProj(code string) projConfig {
-	cfg := projConfig{mode: "ortho"}
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// proj:"); ok {
-			fields := strings.Fields(rest)
-			if len(fields) == 0 {
-				continue
-			}
-			cfg.mode = strings.ToLower(fields[0])
-			cfg.args = nil
-			for _, f := range fields[1:] {
-				if v, err := strconv.ParseFloat(f, 64); err == nil {
-					cfg.args = append(cfg.args, v)
-				}
-			}
-			return cfg
-		}
-	}
-	return cfg
-}
-
-type bgConfig struct {
-	code string
-}
-
-func parseBackground(code string) bgConfig {
-	cfg := bgConfig{code: "0"}
-	for line := range strings.SplitSeq(code, "\n") {
-		line = strings.TrimSpace(line)
-		if rest, ok := strings.CutPrefix(line, "// background:"); ok {
-			rest = strings.TrimSpace(rest)
-			if rest == "" {
-				return cfg
-			}
-			if strings.HasPrefix(rest, "#") {
-				cfg.code = fmt.Sprintf("%q", rest)
-				return cfg
-			}
-			fields := strings.Fields(rest)
-			switch len(fields) {
-			case 1, 2, 3, 4:
-				ok := true
-				for _, f := range fields {
-					if _, err := strconv.Atoi(f); err != nil {
-						ok = false
-						break
-					}
-				}
-				if ok {
-					cfg.code = strings.Join(fields, ", ")
-				}
-			}
-			return cfg
-		}
-	}
-	return cfg
 }
 
 func (s *Server) Watch() {
