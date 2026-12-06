@@ -6,17 +6,17 @@
 
 起動後、fzf でモードを選択します。
 
-| Mode                         | 説明                                                              |
-| ---------------------------- | ----------------------------------------------------------------- |
-| [today](#today)              | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag`。なければ作成） |
-| [fuzzy](#fuzzy--exact--file) | スケッチ内容をあいまい検索                                        |
-| [exact](#fuzzy--exact--file) | スケッチ内容を完全一致検索                                        |
-| [file](#fuzzy--exact--file)  | ファイル名で検索                                                  |
-| [add](#add)                  | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag`）               |
-| [record](#record)            | スケッチを録画（ffmpeg が必要）                                   |
-| [build](#build)              | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                   |
-| [sheet](#sheet)              | コンタクトシートを作成（ImageMagick が必要）                      |
-| [config](#config)            | config.json を開く                                                |
+| Mode                         | 説明                                                                        |
+| ---------------------------- | --------------------------------------------------------------------------- |
+| [today](#today)              | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag` / `.vert`。なければ作成） |
+| [fuzzy](#fuzzy--exact--file) | スケッチ内容をあいまい検索                                                  |
+| [exact](#fuzzy--exact--file) | スケッチ内容を完全一致検索                                                  |
+| [file](#fuzzy--exact--file)  | ファイル名で検索                                                            |
+| [add](#add)                  | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
+| [record](#record)            | スケッチを録画（ffmpeg が必要）                                             |
+| [build](#build)              | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                             |
+| [sheet](#sheet)              | コンタクトシートを作成（ImageMagick が必要）                                |
+| [config](#config)            | config.json を開く                                                          |
 
 ## 共通の動作
 
@@ -31,7 +31,7 @@
 
 今日のスケッチ（`YYYY-MM-DD.js` / `YYYY-MM-DD.mod.js` / `YYYY-MM-DD.frag`）を開く。
 
-- ファイルがない場合: global モード（`.js`）か instance モード（`.mod.js`）か fragment shader モード（`.frag`）を選んで作成
+- ファイルがない場合: global / instance / fragment shader / point rendering を選んで作成
 - 複数ある場合: どれを開くか選択
 - `back` を選ぶか Esc でモード選択に戻る
 

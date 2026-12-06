@@ -120,17 +120,17 @@ On launch you select a mode with fzf.
 
 https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
-| Mode   | Description                                                                    |
-| ------ | ------------------------------------------------------------------------------ |
-| today  | Open today’s sketch (`.js` / `.mod.js` / `.frag`). Create if it doesn’t exist. |
-| fuzzy  | Fuzzy search in sketch contents                                                |
-| exact  | Exact search in sketch contents                                                |
-| file   | Search by filename                                                             |
-| add    | Create a new sketch (`.js` / `.mod.js` / `.frag`)                              |
-| record | Record a sketch (requires ffmpeg)                                              |
-| build  | Bundle into static HTML (Bun required for `.mod.js`)                           |
-| sheet  | Create a contact sheet (requires ImageMagick)                                  |
-| config | Open config.json                                                               |
+| Mode   | Description                                                                     |
+| ------ | ------------------------------------------------------------------------------- |
+| today  | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if missing. |
+| fuzzy  | Fuzzy search in sketch contents                                                 |
+| exact  | Exact search in sketch contents                                                 |
+| file   | Search by filename                                                              |
+| add    | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                     |
+| record | Record a sketch (requires ffmpeg)                                               |
+| build  | Bundle into static HTML (Bun required for `.mod.js`)                            |
+| sheet  | Create a contact sheet (requires ImageMagick)                                   |
+| config | Open config.json                                                                |
 
 See [docs/modes.md](docs/modes.md) for details.
 
@@ -141,13 +141,14 @@ See [docs/modes.md](docs/modes.md) for details.
 | `.js`     | Global          | Classic p5.js global mode. Quick to start, but does not support ES module `import`. |
 | `.mod.js` | Instance        | p5.js instance mode. Supports `import` / `export`.                                  |
 | `.frag`   | Fragment shader | Pure GLSL fragment shader. See [docs/frag.md](docs/frag.md).                        |
+| `.vert`   | Point rendering | Vertex shader for GPU point rendering. See [docs/vert.md](docs/vert.md).            |
 
 When creating a sketch with `today` or `add`, you can choose the type.
 If the filename already ends with one of the above extensions, that type is used automatically.
 
 ### File organization
 
-Most sketches are a single file (`YYYY-MM-DD.js`, `.mod.js`, or `.frag`).
+Most sketches are a single file (`YYYY-MM-DD.js` / `.mod.js` / `.frag` / `.vert`).
 The local server roots at the directory of the opened file, so relative paths work for assets and helper scripts in the same folder or subfolders. `../` is blocked.
 
 ```
@@ -232,6 +233,8 @@ sketch
 - [Recording & Contact Sheet](docs/recording.md)
 - [Building from source](docs/building.md)
 - [Using multiple files / instance mode](docs/advanced.md)
+- [Point rendering (.vert)](docs/vert.md)
+- [Fragment shader (.frag)](docs/frag.md)
 
 ## Related
 

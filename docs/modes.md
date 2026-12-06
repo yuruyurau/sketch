@@ -6,17 +6,17 @@
 
 On launch, select a mode with fzf.
 
-| Mode                         | Description                                                                    |
-| ---------------------------- | ------------------------------------------------------------------------------ |
-| [today](#today)              | Open today’s sketch (`.js` / `.mod.js` / `.frag`). Create if it doesn’t exist. |
-| [fuzzy](#fuzzy--exact--file) | Fuzzy search in sketch contents                                                |
-| [exact](#fuzzy--exact--file) | Exact search in sketch contents                                                |
-| [file](#fuzzy--exact--file)  | Search by filename                                                             |
-| [add](#add)                  | Create a new sketch (`.js` / `.mod.js` / `.frag`)                              |
-| [record](#record)            | Record a sketch (requires ffmpeg)                                              |
-| [build](#build)              | Bundle into static HTML (Bun required for `.mod.js`)                           |
-| [sheet](#sheet)              | Create a contact sheet (requires ImageMagick)                                  |
-| [config](#config)            | Open config.json                                                               |
+| Mode                         | Description                                                                              |
+| ---------------------------- | ---------------------------------------------------------------------------------------- |
+| [today](#today)              | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if it doesn’t exist. |
+| [fuzzy](#fuzzy--exact--file) | Fuzzy search in sketch contents                                                          |
+| [exact](#fuzzy--exact--file) | Exact search in sketch contents                                                          |
+| [file](#fuzzy--exact--file)  | Search by filename                                                                       |
+| [add](#add)                  | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                              |
+| [record](#record)            | Record a sketch (requires ffmpeg)                                                        |
+| [build](#build)              | Bundle into static HTML (Bun required for `.mod.js`)                                     |
+| [sheet](#sheet)              | Create a contact sheet (requires ImageMagick)                                            |
+| [config](#config)            | Open config.json                                                                         |
 
 ## Common Behavior
 
@@ -29,7 +29,7 @@ Most modes that open a sketch share the following:
 
 ## today
 
-Opens today’s sketch (`YYYY-MM-DD.js`, `YYYY-MM-DD.mod.js`, or `YYYY-MM-DD.frag`).
+Opens today’s sketch (`YYYY-MM-DD.js` / `YYYY-MM-DD.mod.js` / `YYYY-MM-DD.frag`)
 
 - If missing: Asks whether to create it in global mode (`.js`), instance mode (`.mod.js`), or fragment shader mode (`.frag`)
 - If multiple exist: Asks which one to open
@@ -55,8 +55,8 @@ See [frag.md](frag.md) for details on fragment shader mode.
 Creates (or opens) a sketch.
 
 - Enter a name. Empty Enter returns to mode selection.
-- If the name ends with `.js`, `.mod.js`, or `.frag`, that mode is used
-- Otherwise you are asked to choose global, instance, or fragment shader mode (select `back` or press Esc to return)
+- If the name ends with `.js`, `.mod.js`, `.frag`, or `.vert`, that mode is used
+- Otherwise you are asked to choose global, instance, fragment shader, or point rendering mode
 - Invalid names (empty base after removing extension) also return to mode selection
 - If the file already exists, it is opened
 
