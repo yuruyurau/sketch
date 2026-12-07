@@ -9,14 +9,15 @@ import (
 	"strings"
 
 	"github.com/yuruyurau/sketch/internal/config"
+	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/util"
 )
 
 func StartServerAndEdit(cfg config.Config, target, line string) {
 	var cmd *exec.Cmd
 	if util.IsPortInUse(cfg.Server.Port) {
-		log.Printf("port %d is already in use", cfg.Server.Port)
-		fmt.Printf("server not started. open in %s anyway? [y/N]: ", cfg.Editor)
+		fmt.Println(language.T("server.port.inuse", cfg.Server.Port))
+		fmt.Printf(language.T("server.port.inuse.anyway"), cfg.Editor)
 		scanner := bufio.NewScanner(os.Stdin)
 		scanner.Scan()
 		answer := strings.ToLower(strings.TrimSpace(scanner.Text()))
@@ -37,9 +38,9 @@ func StartServerAndEdit(cfg config.Config, target, line string) {
 
 	OpenEditor(ResolveEditor(cfg.Editor), target, line)
 
-	if cmd != nil && cmd.Process != nil {
-		log.Printf("ポート %d は閉じられました。", cfg.Server.Port)
-	}
+	// if cmd != nil && cmd.Process != nil {
+	// 	log.Printf("ポート %d は閉じられました。", cfg.Server.Port)
+	// }
 }
 
 func ResolveEditor(cfgEditor string) string {

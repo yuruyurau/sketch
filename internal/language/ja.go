@@ -212,6 +212,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"server.browser.failed":        "ブラウザの起動に失敗しました: %v",
 	"server.stopping":              "サーバーを停止しています (PID %d, ポート %d)",
 	"server.port.inuse":            "ポート %d はすでに使用されています",
+	"server.port.inuse.anyway":     "サーバーは起動しません。%s で開きますか？ [y/N]: ",
 	"server.p5.local.invalid":      "p5Source=local ですが p5LocalPath が無効または未設定です",
 	"server.p5.unknown":            "不明な p5Source %q、auto を使用します",
 	"server.p5.cdn.unreachable":    "CDN に接続できないため、ローカルの p5 を使用します",

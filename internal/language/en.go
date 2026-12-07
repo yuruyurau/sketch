@@ -212,6 +212,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"server.browser.failed":        "failed to open browser: %v",
 	"server.stopping":              "stopping server (PID %d) on port %d",
 	"server.port.inuse":            "port %d is already in use",
+	"server.port.inuse.anyway":     "server not started. open in %s anyway? [y/N]: ",
 	"server.p5.local.invalid":      "p5Source=local but p5LocalPath is invalid or not set",
 	"server.p5.unknown":            "unknown p5Source %q, using auto",
 	"server.p5.cdn.unreachable":    "CDN unreachable, using local p5",

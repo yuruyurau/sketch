@@ -154,7 +154,7 @@ func RunInteractive(cfg config.Config) {
 				util.EnsureTemplate(path)
 			}
 			editor.StartServerAndEdit(cfg, path, "")
-			return
+			continue
 
 		case "add":
 			fmt.Print(language.T("add.prompt"))
@@ -226,19 +226,25 @@ func RunInteractive(cfg config.Config) {
 			path := filepath.Join(cfg.SketchDir, base+ext)
 			util.EnsureTemplate(path)
 			editor.StartServerAndEdit(cfg, path, "")
-			return
+			continue
 
 		case "file":
-			if path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort); path != "" {
+			for {
+				path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort)
+				if path == "" {
+					break
+				}
 				editor.StartServerAndEdit(cfg, path, "")
-				return
 			}
 			continue
 
 		case "fuzzy", "exact":
-			if path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact"); path != "" {
+			for {
+				path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact")
+				if path == "" {
+					break
+				}
 				editor.StartServerAndEdit(cfg, path, line)
-				return
 			}
 			continue
 
