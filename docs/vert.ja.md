@@ -54,6 +54,13 @@ const float PI2 = PI * 2.0;
 | `// proj: perspective`          | 透視投影                                |
 | `// proj: ortho l r b t n f`    | カスタム ortho 引数                     |
 | `// proj: perspective fovy ...` | カスタム perspective 引数（fovy は度）  |
+| `// blend: alpha`               | アルファブレンド（デフォルト）          |
+| `// blend: add`                 | 加算ブレンド                            |
+| `// blend: screen`              | スクリーンブレンド                      |
+| `// blend: multiply`            | 乗算ブレンド                            |
+| `// blend: difference`          | 差の絶対値ブレンド                      |
+| `// blend: overlay`             | オーバーレイブレンド（近似）            |
+| `// blend: none`                | ブレンド無効                            |
 
 ## 書き方
 

@@ -54,6 +54,13 @@ Same as `.frag` (PI, rotate2D, rotate3D, hsv, snoise, vnoise, etc.).
 | `// proj: perspective`          | Perspective projection                         |
 | `// proj: ortho l r b t n f`    | Custom ortho arguments                         |
 | `// proj: perspective fovy ...` | Custom perspective arguments (fovy in degrees) |
+| `// blend: alpha`               | Alpha blending (default)                       |
+| `// blend: add`                 | Additive blending                              |
+| `// blend: screen`              | Screen blending                                |
+| `// blend: multiply`            | Multiply blending                              |
+| `// blend: difference`          | Difference blending                            |
+| `// blend: overlay`             | Overlay blending (approximation)               |
+| `// blend: none`                | Disable blending                               |
 
 ## Writing style
 

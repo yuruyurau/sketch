@@ -7,7 +7,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/parser"
 )
 
-func renderPointRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, recordDens, fps float64, proj parser.ProjConfig, bg parser.BgConfig) string {
+func renderPointRecordHTML(p5URL string, sizeW, sizeH int, hasSize bool, processedVS string, points int, parsedDens, recordDens, fps float64, proj parser.ProjConfig, bg parser.BgConfig, blend string) string {
 	argsJS := "[]"
 	if len(proj.Args) > 0 {
 		parts := make([]string, len(proj.Args))
@@ -179,8 +179,7 @@ function setup() {
   }
 
   noStroke();
-  gl.enable(gl.BLEND);
-  gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  %s
 }
 
 function draw() {
@@ -284,5 +283,5 @@ const es = new EventSource('/events');
 es.onmessage = () => location.reload();
 </script>
 </body>
-</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, recordDens, fps, proj.Mode, argsJS, bg.Code)
+</html>`, p5URL, sizeW, sizeH, hasSize, processedVS, fixedPointFS, points, parsedDens, recordDens, fps, proj.Mode, argsJS, parser.BlendJS(blend), bg.Code)
 }

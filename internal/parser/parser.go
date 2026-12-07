@@ -126,3 +126,38 @@ func ParsePixelDensity(code string) float64 {
 	}
 	return 0
 }
+
+func ParseBlend(code string) string {
+	for line := range strings.SplitSeq(code, "\n") {
+		line = strings.TrimSpace(line)
+		if rest, ok := strings.CutPrefix(line, "// blend:"); ok {
+			mode := strings.ToLower(strings.TrimSpace(rest))
+			switch mode {
+			case "alpha", "add", "screen", "multiply", "difference", "overlay", "none":
+				return mode
+			}
+			return "alpha"
+		}
+	}
+	return "alpha"
+}
+
+func BlendJS(mode string) string {
+	switch mode {
+	case "add":
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.SRC_ALPHA, gl.ONE);"
+	case "screen":
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);"
+	case "multiply":
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.DST_COLOR, gl.ZERO);"
+	case "difference":
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.ONE_MINUS_DST_COLOR, gl.ONE_MINUS_SRC_COLOR);"
+	case "overlay":
+		// 近似
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_COLOR);"
+	case "none":
+		return "gl.disable(gl.BLEND);"
+	default: // alpha
+		return "gl.enable(gl.BLEND);\ngl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);"
+	}
+}

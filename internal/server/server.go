@@ -362,6 +362,7 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 	points := parser.ParsePoints(userCode)
 	proj := parser.ParseProj(userCode)
 	bg := parser.ParseBackground(userCode)
+	blend := parser.ParseBlend(userCode)
 
 	recordDens := s.cfg.Record.PixelDensity
 	if v := r.URL.Query().Get("pixelDensity"); v != "" {
@@ -381,9 +382,9 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 
 	var html string
 	if isRecord {
-		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj, bg)
+		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj, bg, blend)
 	} else {
-		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj, bg)
+		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj, bg, blend)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
