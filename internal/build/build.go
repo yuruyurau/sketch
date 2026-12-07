@@ -529,6 +529,14 @@ const PROJ_ARGS = %s;
 const BG = %s;
 
 let sh, gl;
+let useTF = false;
+let tfAttrs = [];
+let buffers = [];
+let vaos = [null, null];
+let tfObj = null;
+let current = 0;
+let prog = null;
+let uniformCache = {};
 
 function setup() {
   let w = 400, h = 400;
@@ -543,26 +551,131 @@ function setup() {
 
   setProjection();
 
-  sh = createShader(processedVS, fs);
-  shader(sh);
-  noStroke();
   gl = drawingContext;
 
+  // --- TF 属性検出 ---
+  const inRe = /in\s+(float|vec2|vec3|vec4)\s+(in_(\w+))\s*;/g;
+  const outRe = /out\s+(float|vec2|vec3|vec4)\s+(out_(\w+))\s*;/g;
+  const ins = {};
+  let m;
+  while ((m = inRe.exec(processedVS)) !== null) {
+    const type = m[1], base = m[3];
+    const size = type === 'float' ? 1 : type === 'vec2' ? 2 : type === 'vec3' ? 3 : 4;
+    ins[base] = {size};
+  }
+  while ((m = outRe.exec(processedVS)) !== null) {
+    const type = m[1], full = m[2], base = m[3];
+    if (ins[base]) {
+      const size = type === 'float' ? 1 : type === 'vec2' ? 2 : type === 'vec3' ? 3 : 4;
+      tfAttrs.push({name: full, base, size});
+    }
+  }
+  useTF = tfAttrs.length > 0;
+
+  if (useTF) {
+    const vs = gl.createShader(gl.VERTEX_SHADER);
+    gl.shaderSource(vs, processedVS);
+    gl.compileShader(vs);
+    if (!gl.getShaderParameter(vs, gl.COMPILE_STATUS)) {
+      console.error('VS compile error:', gl.getShaderInfoLog(vs));
+    }
+    const fsShader = gl.createShader(gl.FRAGMENT_SHADER);
+    gl.shaderSource(fsShader, fs);
+    gl.compileShader(fsShader);
+    if (!gl.getShaderParameter(fsShader, gl.COMPILE_STATUS)) {
+      console.error('FS compile error:', gl.getShaderInfoLog(fsShader));
+    }
+
+    prog = gl.createProgram();
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fsShader);
+    gl.transformFeedbackVaryings(prog, tfAttrs.map(a => a.name), gl.SEPARATE_ATTRIBS);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      console.error('Link error:', gl.getProgramInfoLog(prog));
+    }
+
+    // uniform キャッシュ
+    uniformCache = {};
+    const numUniforms = gl.getProgramParameter(prog, gl.ACTIVE_UNIFORMS);
+    for (let i = 0; i < numUniforms; i++) {
+      const info = gl.getActiveUniform(prog, i);
+      const loc = gl.getUniformLocation(prog, info.name);
+      uniformCache[info.name] = { loc, type: info.type };
+    }
+
+    sh = {
+      _glProgram: prog,
+      setUniform: function(name, val) {
+        const u = uniformCache[name];
+        if (!u || !u.loc) return;
+        gl.useProgram(prog);
+
+        const type = u.type;
+        if (type === gl.FLOAT_MAT4) {
+          gl.uniformMatrix4fv(u.loc, false, val);
+        } else if (type === gl.FLOAT_MAT3) {
+          gl.uniformMatrix3fv(u.loc, false, val);
+        } else if (type === gl.FLOAT_VEC4) {
+          gl.uniform4fv(u.loc, val);
+        } else if (type === gl.FLOAT_VEC3) {
+          gl.uniform3fv(u.loc, val);
+        } else if (type === gl.FLOAT_VEC2) {
+          gl.uniform2fv(u.loc, val);
+        } else if (type === gl.FLOAT) {
+          gl.uniform1f(u.loc, val);
+        } else {
+          console.warn('Unhandled uniform type', name, type);
+        }
+      }
+    };
+
+    buffers = tfAttrs.map(() => [null, null]);
+    vaos = [gl.createVertexArray(), gl.createVertexArray()];
+    tfObj = gl.createTransformFeedback();
+
+    for (let a = 0; a < tfAttrs.length; a++) {
+      const size = tfAttrs[a].size;
+      const byteLen = NUM_POINTS * size * 4;
+      for (let b = 0; b < 2; b++) {
+        const buf = gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+        gl.bufferData(gl.ARRAY_BUFFER, byteLen, gl.DYNAMIC_DRAW);
+        buffers[a][b] = buf;
+      }
+    }
+
+    for (let b = 0; b < 2; b++) {
+      gl.bindVertexArray(vaos[b]);
+      for (let a = 0; a < tfAttrs.length; a++) {
+        const loc = gl.getAttribLocation(prog, 'in_' + tfAttrs[a].base);
+        if (loc < 0) continue;
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffers[a][b]);
+        gl.enableVertexAttribArray(loc);
+        gl.vertexAttribPointer(loc, tfAttrs[a].size, gl.FLOAT, false, 0, 0);
+      }
+    }
+    gl.bindVertexArray(null);
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+  } else {
+    sh = createShader(processedVS, fs);
+    shader(sh);
+  }
+
+  noStroke();
   gl.enable(gl.BLEND);
   gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-  // gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
 }
 
 function draw() {
   background(%s);
 
-  try {
-    if (typeof p5 !== "undefined" && p5.instance && p5.instance._renderer) {
-      orbitControl();
-    }
-  } catch (e) {}
+  orbitControl();
 
-  shader(sh);
+  if (!useTF) {
+    shader(sh);
+  }
+
   const d = pixelDensity();
   sh.setUniform("r", [width * d, height * d]);
   sh.setUniform("t", millis() / 1000);
@@ -581,11 +694,39 @@ function draw() {
     }
   }
 
-  if (sh && sh._glProgram) {
-    gl.useProgram(sh._glProgram);
-  }
+  if (useTF) {
+    gl.useProgram(prog);
 
-  gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
+    // Update pass
+    gl.bindVertexArray(vaos[current]);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, tfObj);
+    for (let a = 0; a < tfAttrs.length; a++) {
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, a, buffers[a][1 - current]);
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, null);
+
+    gl.enable(gl.RASTERIZER_DISCARD);
+    gl.beginTransformFeedback(gl.POINTS);
+    gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
+    gl.endTransformFeedback();
+    gl.disable(gl.RASTERIZER_DISCARD);
+    gl.bindTransformFeedback(gl.TRANSFORM_FEEDBACK, null);
+    for (let a = 0; a < tfAttrs.length; a++) {
+      gl.bindBufferBase(gl.TRANSFORM_FEEDBACK_BUFFER, a, null);
+    }
+
+    current = 1 - current;
+
+    // Render pass
+    gl.bindVertexArray(vaos[current]);
+    gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
+    gl.bindVertexArray(null);
+  } else {
+    if (sh && sh._glProgram) {
+      gl.useProgram(sh._glProgram);
+    }
+    gl.drawArrays(gl.POINTS, 0, NUM_POINTS);
+  }
 }
 
 function windowResized() {

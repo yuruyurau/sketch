@@ -60,6 +60,55 @@ Same as `.frag` (PI, rotate2D, rotate3D, hsv, snoise, vnoise, etc.).
 - You can write a full `void main() { ... }`
 - Or just the body — it will be automatically wrapped in `void main()`
 
+> **Note:** When using Transform Feedback (`in_` / `out_` attributes), you must write the full `void main() { ... }` yourself.  
+> The attribute declarations must be at global scope. Writing only the body causes the automatic wrapper to place them inside `main`, which is invalid.
+
+## Transform Feedback
+
+If you declare matching `in_` / `out_` attributes (e.g. `in vec3 in_pos;` and `out vec3 out_pos;`), Transform Feedback is automatically enabled.
+
+- Buffers are created with separate attributes and ping-ponged each frame
+- All buffers are zero-filled on creation
+- You can initialize particles in the shader by checking for zero values
+- Existing shaders that do not use `in_` / `out_` continue to work unchanged
+
+```glsl
+// p: 20000
+// size: 800 800
+// background: 10
+
+in vec3 in_pos;
+in vec3 in_vel;
+out vec3 out_pos;
+out vec3 out_vel;
+
+void main() {
+  vec3 pos = in_pos;
+  vec3 vel = in_vel;
+
+  // Initialize only on the first frame (buffers start at zero)
+  if (length(pos) < 0.001) {
+    float i = float(gl_VertexID);
+    pos = vec3(cos(i * 0.05), sin(i * 0.05), 0.0) * 250.0;
+    vel = vec3(0.0);
+  }
+
+  vel.y -= 0.04;
+  vel *= 0.995;
+  pos += vel;
+
+  out_pos = pos;
+  out_vel = vel;
+
+  gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(pos, 1.0);
+  gl_PointSize = 2.5;
+  outColor = vec4(0.4 + length(vel) * 3.0, 0.6, 1.0, 0.75);
+}
+```
+
+Supported types: `float`, `vec2`, `vec3`, `vec4`.  
+Only attributes whose base name matches between `in_` and `out_` are feedback targets.
+
 ## Example
 
 ```glsl

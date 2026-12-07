@@ -60,6 +60,55 @@ const float PI2 = PI * 2.0;
 - `void main() { ... }` 全体を書いてもOK
 - 中身だけ書いてもOK（自動で `void main()` で包まれます）
 
+> **注意:** Transform Feedback（`in_` / `out_` 属性）を使う場合は、`void main() { ... }` 全体を自分で書いてください。  
+> 属性宣言はグローバルスコープに置く必要があります。中身だけを書くと自動ラッパーが宣言を `main` の中に入れてしまい、無効になります。
+
+## Transform Feedback
+
+`in_` と `out_` で始まる属性をペアで書くと（例: `in vec3 in_pos;` と `out vec3 out_pos;`）、Transform Feedback が自動で有効になります。
+
+- バッファは属性ごとに separate で、毎フレーム ping-pong されます
+- 作成時にすべて 0 埋めされます
+- シェーダー内で 0 かどうかを見て初期化できます
+- `in_` / `out_` を使わない既存の `.vert` はそのまま動作します
+
+```glsl
+// p: 20000
+// size: 800 800
+// background: 10
+
+in vec3 in_pos;
+in vec3 in_vel;
+out vec3 out_pos;
+out vec3 out_vel;
+
+void main() {
+  vec3 pos = in_pos;
+  vec3 vel = in_vel;
+
+  // 初回だけ初期化（バッファは 0 埋めされている）
+  if (length(pos) < 0.001) {
+    float i = float(gl_VertexID);
+    pos = vec3(cos(i * 0.05), sin(i * 0.05), 0.0) * 250.0;
+    vel = vec3(0.0);
+  }
+
+  vel.y -= 0.04;
+  vel *= 0.995;
+  pos += vel;
+
+  out_pos = pos;
+  out_vel = vel;
+
+  gl_Position = uProjectionMatrix * uModelViewMatrix * vec4(pos, 1.0);
+  gl_PointSize = 2.5;
+  outColor = vec4(0.4 + length(vel) * 3.0, 0.6, 1.0, 0.75);
+}
+```
+
+対応型: `float` / `vec2` / `vec3` / `vec4`。  
+`in_` と `out_` のベース名が一致するものだけがフィードバック対象になります。
+
 ## 例
 
 ```glsl
