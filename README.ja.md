@@ -136,12 +136,12 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
 ### スケッチの種類
 
-| 拡張子    | モード          | 説明                                                                                        |
-| --------- | --------------- | ------------------------------------------------------------------------------------------- |
-| `.js`     | Global          | 従来の p5.js グローバルモード。手軽に書き始められる一方、モジュールの `import` は使えない。 |
-| `.mod.js` | Instance        | p5.js のインスタンスモード。`import` / `export` によるモジュール分割が可能。                |
-| `.frag`   | Fragment shader | 純粋な GLSL フラグメントシェーダ。詳細は [docs/frag.ja.md](docs/frag.ja.md)。               |
-| `.vert`   | Point rendering | ポイント描画用の頂点シェーダー。詳細は [docs/vert.ja.md](docs/vert.ja.md)。                 |
+| 拡張子    | モード          | 説明                                                                                                                            |
+| --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| `.js`     | Global          | 従来の p5.js グローバルモード。詳細は [docs/global.ja.md](docs/global.ja.md)。                                                  |
+| `.mod.js` | Instance        | p5.js のインスタンスモード。`import` / `export` によるモジュール分割が可能。詳細は [docs/instance.ja.md](docs/instance.ja.md)。 |
+| `.frag`   | Fragment shader | 純粋な GLSL フラグメントシェーダ。詳細は [docs/frag.ja.md](docs/frag.ja.md)。                                                   |
+| `.vert`   | Point rendering | ポイント描画用の頂点シェーダー。詳細は [docs/vert.ja.md](docs/vert.ja.md)。                                                     |
 
 `today` や `add` でスケッチを作るときに種類を選べます。
 ファイル名がすでに上記の拡張子で終わっている場合は、その種類が自動で使われます。
@@ -232,7 +232,8 @@ sketch
 - [config.json リファレンス](docs/configuration.ja.md)
 - [録画・コンタクトシート](docs/recording.ja.md)
 - [ソースからのビルド](docs/building.ja.md)
-- [マルチファイル / インスタンスモード](docs/advanced.ja.md)
+- [グローバルモード (.js)](docs/global.ja.md)
+- [インスタンスモード (.mod.js)](docs/instance.ja.md)
 - [フラグメントシェーダー (.frag)](docs/frag.ja.md)
 - [点描画 (.vert)](docs/vert.ja.md)
 

@@ -136,12 +136,12 @@ See [docs/modes.md](docs/modes.md) for details.
 
 ### Sketch types
 
-| Extension | Mode            | Description                                                                         |
-| --------- | --------------- | ----------------------------------------------------------------------------------- |
-| `.js`     | Global          | Classic p5.js global mode. Quick to start, but does not support ES module `import`. |
-| `.mod.js` | Instance        | p5.js instance mode. Supports `import` / `export`.                                  |
-| `.frag`   | Fragment shader | Pure GLSL fragment shader. See [docs/frag.md](docs/frag.md).                        |
-| `.vert`   | Point rendering | Vertex shader for GPU point rendering. See [docs/vert.md](docs/vert.md).            |
+| Extension | Mode            | Description                                                                                                               |
+| --------- | --------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| `.js`     | Global          | Classic p5.js global mode. Quick to start, but does not support ES module `import`. See [docs/global.md](docs/global.md). |
+| `.mod.js` | Instance        | p5.js instance mode. Supports `import` / `export`. See [docs/instance.md](docs/instance.md).                              |
+| `.frag`   | Fragment shader | Pure GLSL fragment shader. See [docs/frag.md](docs/frag.md).                                                              |
+| `.vert`   | Point rendering | Vertex shader for GPU point rendering. See [docs/vert.md](docs/vert.md).                                                  |
 
 When creating a sketch with `today` or `add`, you can choose the type.
 If the filename already ends with one of the above extensions, that type is used automatically.
@@ -232,7 +232,8 @@ sketch
 - [config.json reference](docs/configuration.md)
 - [Recording & Contact Sheet](docs/recording.md)
 - [Building from source](docs/building.md)
-- [Using multiple files / instance mode](docs/advanced.md)
+- [Global Mode (.js)](docs/global.md)
+- [Instance Mode (.mod.js)](docs/instance.md)
 - [Point rendering (.vert)](docs/vert.md)
 - [Fragment shader (.frag)](docs/frag.md)
 
