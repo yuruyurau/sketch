@@ -15,6 +15,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/editor"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/parser"
 	"github.com/yuruyurau/sketch/internal/record"
 	"github.com/yuruyurau/sketch/internal/selector"
 	"github.com/yuruyurau/sketch/internal/sheet"
@@ -454,6 +455,31 @@ func resolveP5Display(cfg config.Config) string {
 
 func SelectRecordOptions(sketches []string, sketchDir string, base config.RecordConfig, p5Version, p5Source string) (*config.RecordConfig, string, string) {
 	rec := base
+
+	hasShader := false
+	for _, p := range sketches {
+		lower := strings.ToLower(p)
+		if strings.HasSuffix(lower, ".vert") || strings.HasSuffix(lower, ".frag") {
+			hasShader = true
+			break
+		}
+	}
+
+	fileW, fileH := 0, 0
+	if hasShader {
+		for _, p := range sketches {
+			lower := strings.ToLower(p)
+			if strings.HasSuffix(lower, ".vert") || strings.HasSuffix(lower, ".frag") {
+				if data, err := os.ReadFile(p); err == nil {
+					if w, h := parser.ParseSize(string(data)); w > 0 && h > 0 {
+						fileW, fileH = w, h
+						break
+					}
+				}
+			}
+		}
+	}
+
 	for {
 		var options []string
 
@@ -478,6 +504,19 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			language.T("record.cpuUsed", rec.CPUUsed),
 			language.T("record.g", rec.G),
 			language.T("record.pixelDensity", rec.PixelDensity),
+		)
+
+		if hasShader {
+			sizeStr := "unset"
+			if rec.Width > 0 && rec.Height > 0 {
+				sizeStr = fmt.Sprintf("%dx%d", rec.Width, rec.Height)
+			} else if fileW > 0 && fileH > 0 {
+				sizeStr = fmt.Sprintf("%dx%d (from file)", fileW, fileH)
+			}
+			options = append(options, language.T("record.size", sizeStr))
+		}
+
+		options = append(options,
 			language.T("record.p5Version", p5Version),
 			language.T("record.p5Source", p5Source),
 			language.T("record.timeout", rec.Timeout),
@@ -557,6 +596,31 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 					rec.PixelDensity = f
 				}
 			}
+		case "size":
+			if !hasShader {
+				continue
+			}
+			current := "unset"
+			if rec.Width > 0 && rec.Height > 0 {
+				current = fmt.Sprintf("%dx%d", rec.Width, rec.Height)
+			} else if fileW > 0 && fileH > 0 {
+				current = fmt.Sprintf("%dx%d (from file)", fileW, fileH)
+			}
+			if v := selector.Prompt(language.T("record.prompt.size", current)); v != "" {
+				v = strings.ReplaceAll(v, "x", " ")
+				v = strings.ReplaceAll(v, ",", " ")
+				parts := strings.Fields(v)
+				if len(parts) >= 2 {
+					if w, err1 := strconv.Atoi(parts[0]); err1 == nil && w > 0 {
+						if h, err2 := strconv.Atoi(parts[1]); err2 == nil && h > 0 {
+							rec.Width = w
+							rec.Height = h
+							continue
+						}
+					}
+				}
+				fmt.Println("  invalid size (e.g. 800 600 or 800x600)")
+			}
 		case "p5Version":
 			if v := selector.Prompt(language.T("record.prompt.p5Version", p5Version)); v != "" {
 				p5Version = v
@@ -595,6 +659,9 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			fmt.Println(language.T("record.help.cpuUsed"))
 			fmt.Println(language.T("record.help.g"))
 			fmt.Println(language.T("record.help.pixelDensity"))
+			if hasShader {
+				fmt.Println(language.T("record.help.size"))
+			}
 			fmt.Println(language.T("record.help.p5Version"))
 			fmt.Println(language.T("record.help.p5Source"))
 			fmt.Println(language.T("record.help.timeout"))

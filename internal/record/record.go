@@ -82,6 +82,9 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 	if rec.PixelDensity > 0 {
 		url += fmt.Sprintf("&pixelDensity=%g", rec.PixelDensity)
 	}
+	if rec.Width > 0 && rec.Height > 0 {
+		url += fmt.Sprintf("&width=%d&height=%d", rec.Width, rec.Height)
+	}
 
 	ready := false
 	for range 40 {

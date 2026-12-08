@@ -312,6 +312,20 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 
 	userCode := string(content)
 	sizeW, sizeH := parser.ParseSize(userCode)
+
+	isRecord := r.URL.Query().Has("record")
+	if isRecord {
+		if wStr := r.URL.Query().Get("width"); wStr != "" {
+			if hStr := r.URL.Query().Get("height"); hStr != "" {
+				if w, err1 := strconv.Atoi(wStr); err1 == nil && w > 0 {
+					if h, err2 := strconv.Atoi(hStr); err2 == nil && h > 0 {
+						sizeW, sizeH = w, h
+					}
+				}
+			}
+		}
+	}
+
 	processed := glsl.Preprocess(userCode)
 
 	useBack := strings.Contains(userCode, "texture(b") ||
@@ -331,7 +345,7 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 		recordDens = 1.0
 	}
 
-	isRecord := r.URL.Query().Has("record")
+	isRecord = r.URL.Query().Has("record")
 	fps := s.cfg.Record.FPS
 	if fps <= 0 {
 		fps = 60
@@ -355,10 +369,26 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 		http.Error(w, "failed to read vertex shader", 500)
 		return
 	}
+
 	userCode := string(content)
 
 	sizeW, sizeH := parser.ParseSize(userCode)
+
+	isRecord := r.URL.Query().Has("record")
+	if isRecord {
+		if wStr := r.URL.Query().Get("width"); wStr != "" {
+			if hStr := r.URL.Query().Get("height"); hStr != "" {
+				if w, err1 := strconv.Atoi(wStr); err1 == nil && w > 0 {
+					if h, err2 := strconv.Atoi(hStr); err2 == nil && h > 0 {
+						sizeW, sizeH = w, h
+					}
+				}
+			}
+		}
+	}
+
 	parsedDens := parser.ParsePixelDensity(userCode)
+
 	processedVS := glsl.PreprocessVertex(userCode)
 	points := parser.ParsePoints(userCode)
 	proj := parser.ParseProj(userCode)
@@ -375,7 +405,7 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 		recordDens = 1.0
 	}
 
-	isRecord := r.URL.Query().Has("record")
+	isRecord = r.URL.Query().Has("record")
 	fps := s.cfg.Record.FPS
 	if fps <= 0 {
 		fps = 60

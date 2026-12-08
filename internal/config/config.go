@@ -35,6 +35,8 @@ type RecordConfig struct {
 	Timeout      int           `json:"timeout"` // minutes. 0 = no timeout
 	MaxFail      int           `json:"maxFail"` // consecutive failures
 	Browser      BrowserConfig `json:"browser"`
+	Width        int           `json:"width"`
+	Height       int           `json:"height"`
 }
 
 type Config struct {
