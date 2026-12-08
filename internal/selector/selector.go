@@ -242,6 +242,7 @@ func SelectByContent(sketchDir string, exact bool) (string, string) {
 		"--preview-window", "hidden,border,right,60%,+{2}+3/3",
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
 		"--cycle",
+		"--no-hscroll",
 	}
 
 	if exact {
