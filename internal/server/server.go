@@ -22,6 +22,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/glsl"
 	"github.com/yuruyurau/sketch/internal/language"
 	"github.com/yuruyurau/sketch/internal/parser"
+	"github.com/yuruyurau/sketch/internal/render"
 )
 
 func RunServer(cfg config.Config, noOpen bool) {
@@ -292,9 +293,9 @@ func (s *Server) serveWrapped(w http.ResponseWriter, r *http.Request, jsPath str
 		if recordDens <= 0 {
 			recordDens = 1.0
 		}
-		html = renderSketchRecordHTML(s.p5URL, scriptTag, recordDens)
+		html = render.SketchRecord(s.p5URL, scriptTag, recordDens)
 	} else {
-		html = renderSketchHTML(s.p5URL, scriptTag)
+		html = render.SketchServer(s.p5URL, scriptTag)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -338,9 +339,9 @@ func (s *Server) serveShaderWrapped(w http.ResponseWriter, r *http.Request, frag
 
 	var html string
 	if isRecord {
-		html = renderShaderRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, recordDens, fps, useBack)
+		html = render.ShaderRecord(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, recordDens, fps, useBack)
 	} else {
-		html = renderShaderHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, fps, useBack)
+		html = render.ShaderServer(s.p5URL, sizeW, sizeH, sizeW > 0, processed, parsedDens, fps, useBack)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
@@ -382,9 +383,9 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 
 	var html string
 	if isRecord {
-		html = renderPointRecordHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj, bg, blend)
+		html = render.PointRecord(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, recordDens, fps, proj, bg, blend)
 	} else {
-		html = renderPointHTML(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj, bg, blend)
+		html = render.PointServer(s.p5URL, sizeW, sizeH, sizeW > 0, processedVS, points, parsedDens, fps, proj, bg, blend)
 	}
 
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
