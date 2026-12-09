@@ -29,13 +29,22 @@ Most modes that open a sketch share the following:
 
 ## today
 
-Opens today’s sketch (`YYYY-MM-DD.js` / `YYYY-MM-DD.mod.js` / `YYYY-MM-DD.frag`)
+Opens today’s sketch (`YYYY-MM-DD.js` / `.mod.js` / `.frag` / `.vert`).
 
-- If missing: Asks whether to create it in global mode (`.js`), instance mode (`.mod.js`), or fragment shader mode (`.frag`)
-- If multiple exist: Asks which one to open
+Always shows the four types:
+
+```
+global  : 2026-12-09.js      # exists
+instance: create .mod.js     # missing
+frag    : 2026-12-09.frag
+vert    : create .vert
+back    : Back to mode selection
+```
+
+- Selecting a missing type creates it from the template
 - Select `back` or press Esc to return to mode selection
 
-See [frag.md](frag.md) for details on fragment shader mode.
+See [frag.md](frag.md) and [vert.md](vert.md) for details on shader modes.
 
 ## fuzzy / exact / file
 
@@ -56,11 +65,20 @@ Creates (or opens) a sketch.
 
 - Enter a name. Empty Enter returns to mode selection.
 - If the name ends with `.js`, `.mod.js`, `.frag`, or `.vert`, that mode is used
-- Otherwise you are asked to choose global, instance, fragment shader, or point rendering mode
+- Otherwise you are asked to choose:
+
+```
+global  : create .js
+instance: create .mod.js
+frag    : create .frag
+vert    : create .vert
+back    : Back to mode selection
+```
+
 - Invalid names (empty base after removing extension) also return to mode selection
 - If the file already exists, it is opened
 
-See [frag.md](frag.md) for details on fragment shader mode.
+See [frag.md](frag.md) and [vert.md](vert.md) for details on shader modes.
 
 ## record
 

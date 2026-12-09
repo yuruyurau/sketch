@@ -29,13 +29,22 @@
 
 ## today
 
-今日のスケッチ（`YYYY-MM-DD.js` / `YYYY-MM-DD.mod.js` / `YYYY-MM-DD.frag`）を開く。
+今日のスケッチ（`YYYY-MM-DD.js` / `.mod.js` / `.frag` / `.vert`）を開く。
 
-- ファイルがない場合: global / instance / fragment shader / point rendering を選んで作成
-- 複数ある場合: どれを開くか選択
+常に4種類を表示する：
+
+```
+global  : 2026-12-09.js      # 存在する場合
+instance: create .mod.js     # 存在しない場合
+frag    : 2026-12-09.frag
+vert    : create .vert
+back    : モード選択に戻る
+```
+
+- 存在しないものを選ぶとテンプレートから作成する
 - `back` を選ぶか Esc でモード選択に戻る
 
-フラグメントシェーダモードの詳細は [frag.ja.md](frag.ja.md) を参照。
+フラグメントシェーダ / ポイント描画の詳細は [frag.ja.md](frag.ja.md) / [vert.ja.md](vert.ja.md) を参照。
 
 ## fuzzy / exact / file
 
@@ -55,12 +64,21 @@
 新しいスケッチを作成（または既存を開く）。
 
 - 名前を入力。空Enterでモード選択に戻る
-- 名前が `.js` / `.mod.js` / `.frag` で終わる場合はそのモードを使う
-- そうでなければ global / instance / fragment shader を選択（`back` か Esc で戻る）
+- 名前が `.js` / `.mod.js` / `.frag` / `.vert` で終わる場合はそのモードを使う
+- そうでなければ以下を選択する：
+
+```
+global  : create .js
+instance: create .mod.js
+frag    : create .frag
+vert    : create .vert
+back    : モード選択に戻る
+```
+
 - 拡張子を除いた名前が空になる場合もモード選択に戻る
 - すでに存在する場合はそのまま開く
 
-フラグメントシェーダモードの詳細は [frag.ja.md](frag.ja.md) を参照。
+フラグメントシェーダ / ポイント描画の詳細は [frag.ja.md](frag.ja.md) / [vert.ja.md](vert.ja.md) を参照。
 
 ## record
 
