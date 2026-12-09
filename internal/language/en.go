@@ -20,20 +20,20 @@ var En = cloneAndOverride(Default, map[string]string{
 	"today.both.vert":     "vert    : %s.vert",
 	"today.both.back":     "back    : Back to mode selection",
 
-	"today.new.global":   "global   : Global mode (.js)",
-	"today.new.instance": "instance : Instance mode (.mod.js)",
-	"today.new.frag":     "frag     : Fragment shader (.frag)",
-	"today.new.vert":     "vert     : point rendering (.vert)",
-	"today.new.back":     "back     : Back to mode selection",
+	"today.new.global":   "global  : create .js",
+	"today.new.instance": "instance: create .mod.js",
+	"today.new.frag":     "frag    : create .frag",
+	"today.new.vert":     "vert    : create .vert",
+	"today.new.back":     "back    : Back to mode selection",
 
 	// add
 	"add.prompt":   "New sketch name (empty Enter to go back): ",
 	"add.invalid":  "Invalid name",
-	"add.global":   "global   : Global mode (.js)",
-	"add.instance": "instance : Instance mode (.mod.js)",
-	"add.frag":     "frag     : Fragment shader (.frag)",
-	"add.vert":     "vert     : point rendering (.vert)",
-	"add.back":     "back     : Back to mode selection",
+	"add.global":   "global  : create .js",
+	"add.instance": "instance: create .mod.js",
+	"add.frag":     "frag    : create .frag",
+	"add.vert":     "vert    : create .vert",
+	"add.back":     "back    : Back to mode selection",
 
 	// build
 	"build.note":          "Note:",

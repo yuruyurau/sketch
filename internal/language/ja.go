@@ -20,20 +20,20 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"today.both.vert":     "vert    : %s.vert",
 	"today.both.back":     "back    : モード選択に戻る",
 
-	"today.new.global":   "global   : グローバルモード (.js)",
-	"today.new.instance": "instance : インスタンスモード (.mod.js)",
-	"today.new.frag":     "frag     : フラグメントシェーダ (.frag)",
-	"today.new.vert":     "vert     : ポイント描画 (.vert)",
-	"today.new.back":     "back     : モード選択に戻る",
+	"today.new.global":   "global  : create .js",
+	"today.new.instance": "instance: create .mod.js",
+	"today.new.frag":     "frag    : create .frag",
+	"today.new.vert":     "vert    : create .vert",
+	"today.new.back":     "back    : モード選択に戻る",
 
 	// add
 	"add.prompt":   "新しいスケッチ名 (空Enterで戻る): ",
 	"add.invalid":  "無効な名前です",
-	"add.global":   "global   : グローバルモード (.js)",
-	"add.instance": "instance : インスタンスモード (.mod.js)",
-	"add.frag":     "frag     : フラグメントシェーダ (.frag)",
-	"add.vert":     "vert     : ポイント描画 (.vert)",
-	"add.back":     "back     : モード選択に戻る",
+	"add.global":   "global  : create .js",
+	"add.instance": "instance: create .mod.js",
+	"add.frag":     "frag    : create .frag",
+	"add.vert":     "vert    : create .vert",
+	"add.back":     "back    : モード選択に戻る",
 
 	// build
 	"build.note":          "注意:",

@@ -68,90 +68,63 @@ func RunInteractive(cfg config.Config) {
 			fragExists := config.FileExists(fragPath)
 			vertExists := config.FileExists(vertPath)
 
+			opts := []string{
+				func() string {
+					if jsExists {
+						return language.T("today.both.global", today)
+					}
+					return language.T("today.new.global")
+				}(),
+				func() string {
+					if modExists {
+						return language.T("today.both.instance", today)
+					}
+					return language.T("today.new.instance")
+				}(),
+				func() string {
+					if fragExists {
+						return language.T("today.both.frag", today)
+					}
+					return language.T("today.new.frag")
+				}(),
+				func() string {
+					if vertExists {
+						return language.T("today.both.vert", today)
+					}
+					return language.T("today.new.vert")
+				}(),
+				language.T("today.new.back"),
+			}
+
+			sel := selector.FzfSelect(strings.Join(opts, "\n"), []string{
+				"--prompt", "> ",
+				"--layout", "reverse",
+				"--style", "minimal",
+				"--margin", "2,7",
+				"--height", "16",
+				"--border",
+				"--border-label", "**sketch**",
+				"--border-label-pos", "-3",
+				"--color", "label:italic",
+			}, "")
+			if sel == "" || strings.Contains(sel, "back") {
+				continue
+			}
+
+			trimmed := strings.TrimSpace(sel)
 			var path string
-
 			switch {
-			case jsExists && !modExists && !fragExists && !vertExists:
-				path = jsPath
-			case modExists && !jsExists && !fragExists && !vertExists:
+			case strings.HasPrefix(trimmed, "instance"):
 				path = modPath
-			case fragExists && !jsExists && !modExists && !vertExists:
+			case strings.HasPrefix(trimmed, "frag"):
 				path = fragPath
-			case vertExists && !jsExists && !modExists && !fragExists:
+			case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
 				path = vertPath
-			case jsExists || modExists || fragExists || vertExists:
-				opts := []string{}
-				if jsExists {
-					opts = append(opts, language.T("today.both.global", today))
-				}
-				if modExists {
-					opts = append(opts, language.T("today.both.instance", today))
-				}
-				if fragExists {
-					opts = append(opts, language.T("today.both.frag", today))
-				}
-				if vertExists {
-					opts = append(opts, language.T("today.both.vert", today))
-				}
-				opts = append(opts, language.T("today.both.back"))
-
-				sel := selector.FzfSelect(strings.Join(opts, "\n"), []string{
-					"--prompt", "> ",
-					"--layout", "reverse",
-					"--style", "minimal",
-					"--margin", "2,7",
-					"--height", "16",
-					"--border",
-					"--border-label", "**sketch**",
-					"--border-label-pos", "-3",
-					"--color", "label:italic",
-				}, "")
-				if sel == "" || strings.Contains(sel, "back") {
-					continue
-				}
-				trimmed := strings.TrimSpace(sel)
-				switch {
-				case strings.HasPrefix(trimmed, "instance"):
-					path = modPath
-				case strings.HasPrefix(trimmed, "frag"):
-					path = fragPath
-				case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
-					path = vertPath
-				default:
-					path = jsPath
-				}
 			default:
-				sel := selector.FzfSelect(strings.Join([]string{
-					language.T("today.new.global"),
-					language.T("today.new.instance"),
-					language.T("today.new.frag"),
-					language.T("today.new.vert"),
-					language.T("today.new.back"),
-				}, "\n"), []string{
-					"--prompt", "> ",
-					"--layout", "reverse",
-					"--style", "minimal",
-					"--margin", "2,7",
-					"--height", "16",
-					"--border",
-					"--border-label", "**sketch**",
-					"--border-label-pos", "-3",
-					"--color", "label:italic",
-				}, "")
-				if sel == "" || strings.Contains(sel, "back") {
-					continue
-				}
-				trimmed := strings.TrimSpace(sel)
-				switch {
-				case strings.HasPrefix(trimmed, "instance"):
-					path = modPath
-				case strings.HasPrefix(trimmed, "frag"):
-					path = fragPath
-				case strings.HasPrefix(trimmed, "vert") || strings.HasPrefix(trimmed, "point"):
-					path = vertPath
-				default:
-					path = jsPath
-				}
+				path = jsPath
+			}
+
+			if !config.FileExists(path) {
 				util.EnsureTemplate(path)
 			}
 			editor.StartServerAndEdit(cfg, path, "")
