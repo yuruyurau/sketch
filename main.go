@@ -16,7 +16,22 @@ var (
 	portFlag      = flag.Int("port", 0, "override server port")
 	p5VersionFlag = flag.String("p5-version", "", "override p5Version")
 	p5SourceFlag  = flag.String("p5-source", "", "override p5Source")
+
+	viewFlag   bool
+	statusFlag bool
+	quitFlag   bool
 )
+
+func init() {
+	flag.BoolVar(&viewFlag, "view", false, "start or switch server in background")
+	flag.BoolVar(&viewFlag, "v", false, "alias for --view")
+
+	flag.BoolVar(&statusFlag, "status", false, "show server status and current file")
+	flag.BoolVar(&statusFlag, "s", false, "alias for --status")
+
+	flag.BoolVar(&quitFlag, "quit", false, "stop the running server")
+	flag.BoolVar(&quitFlag, "q", false, "alias for --quit")
+}
 
 func main() {
 	log.SetFlags(0)
@@ -34,6 +49,19 @@ func main() {
 
 	if flag.NArg() > 0 && flag.Arg(0) == "build" {
 		build.RunBuild(cfg, flag.Args()[1:])
+		return
+	}
+
+	if quitFlag {
+		server.RunQuit(cfg)
+		return
+	}
+	if statusFlag {
+		server.RunStatus(cfg)
+		return
+	}
+	if viewFlag {
+		server.RunView(cfg, flag.Args(), *noOpenFlag)
 		return
 	}
 

@@ -1,8 +1,11 @@
 package server
 
 import (
+	"context"
 	"flag"
 	"fmt"
+	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/url"
@@ -83,6 +86,8 @@ type Server struct {
 	root        string
 	localP5Path string
 	p5URL       string
+	watchStop   chan struct{}
+	watchMu     sync.Mutex
 }
 
 func NewServer(cfg config.Config, targets []string) *Server {
@@ -101,6 +106,7 @@ func NewServer(cfg config.Config, targets []string) *Server {
 		targets:     targets,
 		root:        root,
 		localP5Path: localP5,
+		watchStop:   make(chan struct{}),
 	}
 
 	s.p5URL = s.resolveP5URL()
@@ -114,6 +120,9 @@ func NewServer(cfg config.Config, targets []string) *Server {
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/events", s.handleSSE)
+	mux.HandleFunc("/__switch", s.handleSwitch)
+	mux.HandleFunc("/__status", s.handleStatus)
+	mux.HandleFunc("/__quit", s.handleQuit)
 	mux.HandleFunc("/__p5.js", s.handleLocalP5)
 	mux.HandleFunc("/", s.handleRequest)
 	s.http = &http.Server{Addr: addr, Handler: mux}
@@ -424,6 +433,14 @@ func (s *Server) servePointWrapped(w http.ResponseWriter, r *http.Request, vertP
 }
 
 func (s *Server) Watch() {
+	s.watchMu.Lock()
+	if s.watchStop != nil {
+		close(s.watchStop)
+	}
+	s.watchStop = make(chan struct{})
+	stop := s.watchStop
+	s.watchMu.Unlock()
+
 	watcher, err := fsnotify.NewWatcher()
 	if err != nil {
 		fmt.Printf(language.T("server.watcher.create.failed")+"\n", err)
@@ -438,12 +455,10 @@ func (s *Server) Watch() {
 		}
 		if info, err := os.Stat(t); err == nil && info.IsDir() {
 			filepath.Walk(t, func(p string, i os.FileInfo, e error) error {
-				if e != nil {
+				if e != nil || !i.IsDir() {
 					return nil
 				}
-				if i.IsDir() {
-					watcher.Add(p)
-				}
+				watcher.Add(p)
 				return nil
 			})
 		}
@@ -452,6 +467,8 @@ func (s *Server) Watch() {
 	var timer *time.Timer
 	for {
 		select {
+		case <-stop:
+			return
 		case ev, ok := <-watcher.Events:
 			if !ok {
 				return
@@ -464,12 +481,9 @@ func (s *Server) Watch() {
 					fmt.Printf(language.T("server.reload")+"\n", filepath.Base(ev.Name))
 					s.broadcastReload()
 				})
-
 				if ev.Op&(fsnotify.Rename|fsnotify.Remove) != 0 {
 					time.Sleep(10 * time.Millisecond)
-					if err := watcher.Add(ev.Name); err != nil {
-						// silent
-					}
+					watcher.Add(ev.Name)
 				}
 			}
 		case err, ok := <-watcher.Errors:
@@ -479,6 +493,160 @@ func (s *Server) Watch() {
 			fmt.Printf(language.T("server.watcher.error")+"\n", err)
 		}
 	}
+}
+
+func RunView(cfg config.Config, args []string, noOpen bool) {
+	if len(args) == 0 {
+		fmt.Fprintln(os.Stderr, "usage: sketch --view <file>")
+		os.Exit(1)
+	}
+
+	port := cfg.Server.Port
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	ln, err := net.Listen("tcp", addr)
+	if err == nil {
+		ln.Close()
+		// ポート空 → バックグラウンド起動
+		cmdArgs := append([]string{"--server", "--no-open"}, args...)
+		cmd := exec.Command(os.Args[0], cmdArgs...)
+		if err := detach(cmd); err != nil {
+			log.Fatal(err)
+		}
+		if err := cmd.Start(); err != nil {
+			log.Fatal(err)
+		}
+		time.Sleep(200 * time.Millisecond)
+		if !noOpen {
+			url := fmt.Sprintf("http://localhost:%d/", port)
+			openBrowser(url, cfg.Server.Browser.Path, cfg.Server.Browser.Args)
+		}
+		return
+	}
+
+	// ポート使用中 → 切り替え
+	u := fmt.Sprintf("http://127.0.0.1:%d/__switch", port)
+	reqURL, _ := url.Parse(u)
+	q := reqURL.Query()
+	for _, a := range args {
+		abs, err := filepath.Abs(a)
+		if err == nil {
+			q.Add("path", abs)
+		}
+	}
+	reqURL.RawQuery = q.Encode()
+
+	resp, err := http.Get(reqURL.String())
+	if err != nil || resp.StatusCode != http.StatusOK {
+		fmt.Fprintf(os.Stderr, "switch failed: %v\n", err)
+		os.Exit(1)
+	}
+	if resp != nil {
+		resp.Body.Close()
+	}
+	if !noOpen {
+		url := fmt.Sprintf("http://localhost:%d/", port)
+		openBrowser(url, cfg.Server.Browser.Path, cfg.Server.Browser.Args)
+	}
+}
+
+func (s *Server) handleSwitch(w http.ResponseWriter, r *http.Request) {
+	paths := r.URL.Query()["path"]
+	if len(paths) == 0 {
+		http.Error(w, "missing path", http.StatusBadRequest)
+		return
+	}
+	s.Switch(paths)
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprint(w, "ok")
+}
+
+func (s *Server) Switch(targets []string) {
+	if len(targets) == 0 {
+		return
+	}
+	abs := make([]string, 0, len(targets))
+	for _, t := range targets {
+		a, err := filepath.Abs(t)
+		if err != nil {
+			continue
+		}
+		if _, err := os.Stat(a); err != nil {
+			continue
+		}
+		abs = append(abs, a)
+	}
+	if len(abs) == 0 {
+		return
+	}
+
+	s.targets = abs
+	root := abs[0]
+	if info, err := os.Stat(root); err != nil || !info.IsDir() {
+		root = filepath.Dir(root)
+	}
+	s.root = root
+
+	go s.Watch()
+	s.broadcastReload()
+}
+
+func (s *Server) handleStatus(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if len(s.targets) == 0 {
+		fmt.Fprintln(w, "running")
+		return
+	}
+	fmt.Fprint(w, "running")
+	for _, t := range s.targets {
+		rel, err := filepath.Rel(s.cfg.SketchDir, t)
+		if err != nil {
+			rel = t
+		}
+		fmt.Fprintf(w, " %s", rel)
+	}
+	fmt.Fprintln(w)
+}
+
+func (s *Server) handleQuit(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusOK)
+	fmt.Fprint(w, "ok")
+	go func() {
+		time.Sleep(50 * time.Millisecond)
+		s.http.Shutdown(context.Background())
+		os.Exit(0)
+	}()
+}
+
+func RunStatus(cfg config.Config) {
+	port := cfg.Server.Port
+	addr := fmt.Sprintf("127.0.0.1:%d", port)
+	ln, err := net.Listen("tcp", addr)
+	if err == nil {
+		ln.Close()
+		fmt.Println("not running")
+		return
+	}
+	resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/__status", port))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		fmt.Println("not running")
+		return
+	}
+	defer resp.Body.Close()
+	body, _ := io.ReadAll(resp.Body)
+	fmt.Print(string(body))
+}
+
+func RunQuit(cfg config.Config) {
+	port := cfg.Server.Port
+	resp, err := http.Get(fmt.Sprintf("http://127.0.0.1:%d/__quit", port))
+	if err != nil || resp.StatusCode != http.StatusOK {
+		fmt.Fprintln(os.Stderr, "server is not running")
+		os.Exit(1)
+	}
+	if resp != nil {
+		resp.Body.Close()
+	}
+	fmt.Println("quit")
 }
 
 func openBrowser(rawURL, path string, args []string) error {
