@@ -164,22 +164,30 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
 ### バックグラウンドサーバー
 
-ターミナルをブロックせずにプレビューサーバーを操作できます。
+通常の `sketch` はターミナルを占有しますが、以下のフラグを使うとサーバーをバックグラウンドで動かせます。  
+ファイルマネージャやエディタの外部コマンドから呼び出すときなどに便利です。
 
-| フラグ     | 短縮 | 説明                                                                                                             |
-| ---------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
-| `--watch`  | `-w` | サーバーをバックグラウンドで起動、またはすでに起動中ならスケッチを切り替えます。デフォルトでブラウザを開きます。 |
-| `--status` | `-s` | サーバーの状態と現在見ているファイルを表示します。                                                               |
-| `--quit`   | `-q` | 起動中のサーバーを停止します。                                                                                   |
+| フラグ     | 短縮 | 動作                                                                                                                 |
+| ---------- | ---- | -------------------------------------------------------------------------------------------------------------------- |
+| `--watch`  | `-w` | サーバーが止まっていればバックグラウンドで起動、動いていればスケッチを切り替えます。デフォルトでブラウザを開きます。 |
+| `--status` | `-s` | サーバーが動いているか、どのファイルを見ているかを表示します。                                                       |
+| `--quit`   | `-q` | サーバーを停止します。                                                                                               |
 
 ```bash
+# 起動（または切り替え）
 sketch --watch path/to/sketch.js
+
+# ブラウザを開かずに切り替え
 sketch -w another.mod.js --no-open
+
 sketch --status
 sketch -q
 ```
 
-### vifm
+ファイルマネージャからの呼び出し例:
+
+<details>
+<summary>vifm</summary>
 
 ```vifm
 command! SketchWatch  !sketch --watch %"f
@@ -189,18 +197,24 @@ command! SketchQuit   !sketch --quit
 nnoremap ,o :FZFrgFile<cr>
 ```
 
-### yazi
+</details>
 
-```yazi
+<details>
+<summary>yazi</summary>
+
+```toml
 [[mgr.prepend_keymap]]
 on   = "<C-w>"
 run  = "shell -- sketch --watch %s"
 desc = "Sketch watch"
+
 [[mgr.prepend_keymap]]
 on   = "<C-d>"
 run  = "shell -- sketch --quit"
 desc = "Sketch quit"
 ```
+
+</details>
 
 ### 検索について
 

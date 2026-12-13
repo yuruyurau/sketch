@@ -164,22 +164,29 @@ See [docs/advanced.md](docs/advanced.md) for details.
 
 ### Background Server
 
-Control the preview server without blocking the terminal.
+The normal `sketch` command occupies the terminal. These flags let you control the preview server in the background, which is useful when calling it from a file manager or an editor's external command.
 
-| Flag       | Short | Description                                                                                                        |
-| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
-| `--watch`  | `-w`  | Start the server in the background, or switch the current sketch if already running. Opens the browser by default. |
-| `--status` | `-s`  | Show whether the server is running and which file it is serving.                                                   |
-| `--quit`   | `-q`  | Stop the running server.                                                                                           |
+| Flag       | Short | Behavior                                                                                                                     |
+| ---------- | ----- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `--watch`  | `-w`  | Start the server in the background if it's not running, or switch the current sketch if it is. Opens the browser by default. |
+| `--status` | `-s`  | Show whether the server is running and which file it is serving.                                                             |
+| `--quit`   | `-q`  | Stop the server.                                                                                                             |
 
 ```bash
+# Start (or switch)
 sketch --watch path/to/sketch.js
+
+# Switch without opening the browser
 sketch -w another.mod.js --no-open
+
 sketch --status
 sketch -q
 ```
 
-### vifm
+Examples for file managers:
+
+<details>
+<summary>vifm</summary>
 
 ```vifm
 command! SketchWatch  !sketch --watch %"f
@@ -189,18 +196,24 @@ command! SketchQuit   !sketch --quit
 nnoremap ,o :FZFrgFile<cr>
 ```
 
-### yazi
+</details>
 
-```yazi
+<details>
+<summary>yazi</summary>
+
+```toml
 [[mgr.prepend_keymap]]
 on   = "<C-w>"
 run  = "shell -- sketch --watch %s"
 desc = "Sketch watch"
+
 [[mgr.prepend_keymap]]
 on   = "<C-d>"
 run  = "shell -- sketch --quit"
 desc = "Sketch quit"
 ```
+
+</details>
 
 ### About search
 
