@@ -17,14 +17,14 @@ var (
 	p5VersionFlag = flag.String("p5-version", "", "override p5Version")
 	p5SourceFlag  = flag.String("p5-source", "", "override p5Source")
 
-	viewFlag   bool
+	watchFlag  bool
 	statusFlag bool
 	quitFlag   bool
 )
 
 func init() {
-	flag.BoolVar(&viewFlag, "view", false, "start or switch server in background")
-	flag.BoolVar(&viewFlag, "v", false, "alias for --view")
+	flag.BoolVar(&watchFlag, "watch", false, "start or switch server in background")
+	flag.BoolVar(&watchFlag, "w", false, "alias for --watch")
 
 	flag.BoolVar(&statusFlag, "status", false, "show server status and current file")
 	flag.BoolVar(&statusFlag, "s", false, "alias for --status")
@@ -60,7 +60,7 @@ func main() {
 		server.RunStatus(cfg)
 		return
 	}
-	if viewFlag {
+	if watchFlag {
 		server.RunView(cfg, flag.Args(), *noOpenFlag)
 		return
 	}

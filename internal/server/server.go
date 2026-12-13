@@ -497,7 +497,7 @@ func (s *Server) Watch() {
 
 func RunView(cfg config.Config, args []string, noOpen bool) {
 	if len(args) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: sketch --view <file>")
+		fmt.Fprintln(os.Stderr, "usage: sketch --watch <file>")
 		os.Exit(1)
 	}
 
