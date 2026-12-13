@@ -186,163 +186,38 @@ sketch -q
 
 エディタ・ファイルマネージャからの呼び出し例:
 
-<details>
-<summary>vifm</summary>
+- [Neovim](docs/editors.ja.md#neovim)
+- [Zed](docs/editors.ja.md#zed)
+- [VS Code](docs/editors.ja.md#vs-code)
+- <details>
+  <summary>vifm</summary>
 
-```vifm
-command! SketchWatch  !sketch --watch %"f
-command! SketchStatus !sketch --status %S
-command! SketchQuit   !sketch --quit
+  ```vifm
+  command! SketchWatch  !sketch --watch %"f
+  command! SketchStatus !sketch --status %S
+  command! SketchQuit   !sketch --quit
 
-nnoremap ,o :FZFrgFile<cr>
-```
+  nnoremap ,o :FZFrgFile<cr>
+  ```
 
-</details>
+  </details>
 
-<details>
-<summary>yazi</summary>
+- <details>
+  <summary>yazi</summary>
 
-```toml
-[[mgr.prepend_keymap]]
-on   = "<C-w>"
-run  = "shell -- sketch --watch %s"
-desc = "Sketch watch"
+  ```toml
+  [[mgr.prepend_keymap]]
+  on   = "<C-w>"
+  run  = "shell -- sketch --watch %s"
+  desc = "Sketch watch"
 
-[[mgr.prepend_keymap]]
-on   = "<C-d>"
-run  = "shell -- sketch --quit"
-desc = "Sketch quit"
-```
+  [[mgr.prepend_keymap]]
+  on   = "<C-d>"
+  run  = "shell -- sketch --quit"
+  desc = "Sketch quit"
+  ```
 
-</details>
-
-<details>
-<summary>Neovim</summary>
-
-`ftplugin/javascript.lua` と `ftplugin/glsl.lua` に追加:
-
-```lua
-vim.api.nvim_buf_create_user_command(0, "Sketch", function()
-  vim.fn.system("sketch --watch " .. vim.fn.shellescape(vim.fn.expand("%")))
-end, {})
-
-vim.api.nvim_buf_create_user_command(0, "SketchStatus", function()
-  local result = vim.fn.system("sketch --status"):gsub("%s+$", "")
-  vim.notify(result, vim.log.levels.INFO)
-end, {})
-
-vim.api.nvim_buf_create_user_command(0, "SketchQuit", function()
-  vim.fn.system("sketch -q")
-end, {})
-```
-
-</details>
-
-<details>
-<summary>Zed</summary>
-
-`~/.config/zed/tasks.json`（またはプロジェクトの `.zed/tasks.json`）に追加:
-
-```json
-[
-  {
-    "label": "Sketch Watch",
-    "command": "sketch --watch \"$ZED_FILE\"",
-    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
-    "reveal": "never",
-    "hide": "always",
-    "use_new_terminal": false,
-    "allow_concurrent_runs": true
-  },
-  {
-    "label": "Sketch Status",
-    "command": "sketch --status",
-    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
-    "reveal": "always",
-    "reveal_target": "center",
-    "hide": "never",
-    "use_new_terminal": false,
-    "allow_concurrent_runs": true
-  },
-  {
-    "label": "Sketch Quit",
-    "command": "sketch --quit",
-    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
-    "reveal": "never",
-    "hide": "always",
-    "use_new_terminal": false,
-    "allow_concurrent_runs": true
-  }
-]
-```
-
-</details>
-
-<details>
-<summary>VS Code</summary>
-
-`.vscode/tasks.json` に追加（または新規作成）:
-
-```json
-{
-  "version": "2.0.0",
-  "tasks": [
-    {
-      "label": "Sketch Watch",
-      "type": "shell",
-      "command": "sketch --watch \"${file}\"",
-      "problemMatcher": [],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "presentation": {
-        "reveal": "never",
-        "panel": "shared",
-        "close": true,
-        "echo": false,
-        "showReuseMessage": false
-      }
-    },
-    {
-      "label": "Sketch Status",
-      "type": "shell",
-      "command": "sketch --status",
-      "problemMatcher": [],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "presentation": {
-        "reveal": "always",
-        "panel": "shared",
-        "focus": true,
-        "echo": false,
-        "showReuseMessage": false,
-        "clear": true
-      }
-    },
-    {
-      "label": "Sketch Quit",
-      "type": "shell",
-      "command": "sketch --quit",
-      "problemMatcher": [],
-      "options": {
-        "cwd": "${workspaceFolder}"
-      },
-      "presentation": {
-        "reveal": "never",
-        "panel": "shared",
-        "close": true,
-        "echo": false,
-        "showReuseMessage": false
-      }
-    }
-  ]
-}
-```
-
-Command Palette から実行できます。Status は結果を確認してから手動でタブを閉じてください。
-
-</details>
+  </details>
 
 ### 検索について
 
