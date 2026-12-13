@@ -34,6 +34,27 @@ Zed または VS Code の統合ターミナルから `sketch` を起動した場
 
 **tasks 経由での起動を推奨します。**
 
+## Neovim
+
+バックグラウンドサーバーを操作するには、Neovim の設定ディレクトリにある `ftplugin/javascript.lua` と `ftplugin/glsl.lua` に以下を追加します。
+
+```lua
+vim.api.nvim_buf_create_user_command(0, "Sketch", function()
+  vim.fn.system("sketch --watch " .. vim.fn.shellescape(vim.fn.expand("%")))
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchStatus", function()
+  local result = vim.fn.system("sketch --status"):gsub("%s+$", "")
+  vim.notify(result, vim.log.levels.INFO)
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchQuit", function()
+  vim.fn.system("sketch -q")
+end, {})
+```
+
+スケッチファイル上で `:Sketch`、`:SketchStatus`、`:SketchQuit` を使えます。
+
 ## Zed
 
 `config.json` に以下を設定：
@@ -64,6 +85,34 @@ Zed または VS Code の統合ターミナルから `sketch` を起動した場
     "reveal_target": "center",
     "hide": "on_success",
     "use_new_terminal": true
+  },
+  {
+    "label": "Sketch Watch",
+    "command": "sketch --watch \"$ZED_FILE\"",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Status",
+    "command": "sketch --status",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Quit",
+    "command": "sketch --quit",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
   }
 ]
 ```
@@ -116,6 +165,52 @@ PowerShell が遅い場合は `cmd.exe` を指定：
       "with_arguments": {
         "program": "cmd.exe",
         "args": ["/d"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Watch",
+    "command": "sketch --watch \"%ZED_FILE%\"",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Status",
+    "command": "sketch --status",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Quit",
+    "command": "sketch --quit",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
       }
     }
   }
@@ -175,6 +270,55 @@ PowerShell が遅い場合は `cmd.exe` を指定：
         "showReuseMessage": false,
         "clear": true,
         "close": true
+      }
+    },
+    {
+      "label": "Sketch Watch",
+      "type": "shell",
+      "command": "sketch --watch \"${file}\"",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Sketch Status",
+      "type": "shell",
+      "command": "sketch --status",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Sketch Quit",
+      "type": "shell",
+      "command": "sketch --quit",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
       }
     }
   ]
@@ -240,6 +384,79 @@ PowerShell が遅い場合は `cmd.exe` を指定：
         "showReuseMessage": false,
         "clear": true,
         "close": true
+      }
+    },
+    {
+      "label": "Sketch Watch",
+      "type": "shell",
+      "command": "sketch --watch \"${file}\"",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Sketch Status",
+      "type": "shell",
+      "command": "sketch --status",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Sketch Quit",
+      "type": "shell",
+      "command": "sketch --quit",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
       }
     }
   ]

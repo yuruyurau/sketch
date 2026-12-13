@@ -183,14 +183,14 @@ sketch --status
 sketch -q
 ```
 
-Examples for file managers:
+Examples for editors and file managers:
 
 <details>
 <summary>vifm</summary>
 
 ```vifm
 command! SketchWatch  !sketch --watch %"f
-command! SketchStatus !sketch --status
+command! SketchStatus !sketch --status %S
 command! SketchQuit   !sketch --quit
 
 nnoremap ,o :FZFrgFile<cr>
@@ -211,6 +211,134 @@ desc = "Sketch watch"
 on   = "<C-d>"
 run  = "shell -- sketch --quit"
 desc = "Sketch quit"
+```
+
+</details>
+
+<details>
+<summary>Neovim</summary>
+
+Add to `ftplugin/javascript.lua` and `ftplugin/glsl.lua`:
+
+```lua
+vim.api.nvim_buf_create_user_command(0, "Sketch", function()
+  vim.fn.system("sketch --watch " .. vim.fn.shellescape(vim.fn.expand("%")))
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchStatus", function()
+  local result = vim.fn.system("sketch --status"):gsub("%s+$", "")
+  vim.notify(result, vim.log.levels.INFO)
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchQuit", function()
+  vim.fn.system("sketch -q")
+end, {})
+```
+
+</details>
+
+<details>
+<summary>Zed</summary>
+
+Add to `~/.config/zed/tasks.json` (or project `.zed/tasks.json`):
+
+```json
+[
+  {
+    "label": "Sketch Watch",
+    "command": "sketch --watch \"$ZED_FILE\"",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Status",
+    "command": "sketch --status",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Quit",
+    "command": "sketch --quit",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  }
+]
+```
+
+Run from the Command Palette. For Status, check the output then close the tab manually.
+
+</details>
+
+<details>
+<summary>VS Code</summary>
+
+Add to `.vscode/tasks.json` (or create it):
+
+```json
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Sketch Watch",
+      "type": "shell",
+      "command": "sketch --watch \"${file}\"",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Sketch Status",
+      "type": "shell",
+      "command": "sketch --status",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Sketch Quit",
+      "type": "shell",
+      "command": "sketch --quit",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    }
+  ]
+}
 ```
 
 </details>

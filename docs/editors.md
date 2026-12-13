@@ -34,6 +34,27 @@ This detection uses environment variables that the terminals set automatically (
 
 **Launching via tasks is recommended.**
 
+## Neovim
+
+For background server control, add the following to `ftplugin/javascript.lua` and `ftplugin/glsl.lua` (in your Neovim config directory):
+
+```lua
+vim.api.nvim_buf_create_user_command(0, "Sketch", function()
+  vim.fn.system("sketch --watch " .. vim.fn.shellescape(vim.fn.expand("%")))
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchStatus", function()
+  local result = vim.fn.system("sketch --status"):gsub("%s+$", "")
+  vim.notify(result, vim.log.levels.INFO)
+end, {})
+
+vim.api.nvim_buf_create_user_command(0, "SketchQuit", function()
+  vim.fn.system("sketch -q")
+end, {})
+```
+
+Then use `:Sketch`, `:SketchStatus`, or `:SketchQuit` on a sketch file.
+
 ## Zed
 
 Set in `config.json`:
@@ -64,6 +85,34 @@ Locations for `tasks.json` and `keymap.json`:
     "reveal_target": "center",
     "hide": "on_success",
     "use_new_terminal": true
+  },
+  {
+    "label": "Sketch Watch",
+    "command": "sketch --watch \"$ZED_FILE\"",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Status",
+    "command": "sketch --status",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
+  },
+  {
+    "label": "Sketch Quit",
+    "command": "sketch --quit",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true
   }
 ]
 ```
@@ -116,6 +165,52 @@ On Windows, forcing `cmd.exe` can make the task launch faster:
       "with_arguments": {
         "program": "cmd.exe",
         "args": ["/d"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Watch",
+    "command": "sketch --watch \"%ZED_FILE%\"",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Status",
+    "command": "sketch --status",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "always",
+    "reveal_target": "center",
+    "hide": "never",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
+      }
+    }
+  },
+  {
+    "label": "Sketch Quit",
+    "command": "sketch --quit",
+    "cwd": "${ZED_WORKTREE_ROOT:~/Documents}",
+    "reveal": "never",
+    "hide": "always",
+    "use_new_terminal": false,
+    "allow_concurrent_runs": true,
+    "shell": {
+      "with_arguments": {
+        "program": "cmd.exe",
+        "args": ["/d", "/c"]
       }
     }
   }
@@ -175,6 +270,55 @@ This makes the terminal open as an editor tab, which is easier to maximize.
         "showReuseMessage": false,
         "clear": true,
         "close": true
+      }
+    },
+    {
+      "label": "Sketch Watch",
+      "type": "shell",
+      "command": "sketch --watch \"${file}\"",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Sketch Status",
+      "type": "shell",
+      "command": "sketch --status",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Sketch Quit",
+      "type": "shell",
+      "command": "sketch --quit",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
       }
     }
   ]
@@ -240,6 +384,79 @@ PowerShell can be slow to start. Use `cmd.exe` instead:
         "showReuseMessage": false,
         "clear": true,
         "close": true
+      }
+    },
+    {
+      "label": "Sketch Watch",
+      "type": "shell",
+      "command": "sketch --watch \"${file}\"",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
+      }
+    },
+    {
+      "label": "Sketch Status",
+      "type": "shell",
+      "command": "sketch --status",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "always",
+        "panel": "shared",
+        "focus": true,
+        "echo": false,
+        "showReuseMessage": false,
+        "clear": true
+      }
+    },
+    {
+      "label": "Sketch Quit",
+      "type": "shell",
+      "command": "sketch --quit",
+      "problemMatcher": [],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "windows": {
+        "options": {
+          "shell": {
+            "executable": "cmd.exe",
+            "args": ["/d", "/c"]
+          }
+        }
+      },
+      "presentation": {
+        "reveal": "never",
+        "panel": "shared",
+        "close": true,
+        "echo": false,
+        "showReuseMessage": false
       }
     }
   ]
