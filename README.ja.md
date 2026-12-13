@@ -162,6 +162,46 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 
 詳細は [docs/advanced.ja.md](docs/advanced.ja.md) を参照。
 
+### バックグラウンドサーバー
+
+ターミナルをブロックせずにプレビューサーバーを操作できます。
+
+| フラグ     | 短縮 | 説明                                                                                                             |
+| ---------- | ---- | ---------------------------------------------------------------------------------------------------------------- |
+| `--watch`  | `-w` | サーバーをバックグラウンドで起動、またはすでに起動中ならスケッチを切り替えます。デフォルトでブラウザを開きます。 |
+| `--status` | `-s` | サーバーの状態と現在見ているファイルを表示します。                                                               |
+| `--quit`   | `-q` | 起動中のサーバーを停止します。                                                                                   |
+
+```bash
+sketch --watch path/to/sketch.js
+sketch -w another.mod.js --no-open
+sketch --status
+sketch -q
+```
+
+### vifm
+
+```vifm
+command! SketchWatch  !sketch --watch %"f
+command! SketchStatus !sketch --status
+command! SketchQuit   !sketch --quit
+
+nnoremap ,o :FZFrgFile<cr>
+```
+
+### yazi
+
+```yazi
+[[mgr.prepend_keymap]]
+on   = "<C-w>"
+run  = "shell -- sketch --watch %s"
+desc = "Sketch watch"
+[[mgr.prepend_keymap]]
+on   = "<C-d>"
+run  = "shell -- sketch --quit"
+desc = "Sketch quit"
+```
+
 ### 検索について
 
 - `file` は `fd` でファイルを列挙します。
@@ -219,10 +259,11 @@ sketch
 │   └── config
 │       └── Open config.json
 │
-└── Server mode (--server)
+└── Server mode (--server / --watch)
     ├── Serve sketch with p5.js wrapper
     ├── Live reload via SSE
-    └── File watching with fsnotify
+    ├── File watching with fsnotify
+    └── Switch / status / quit via HTTP endpoints
 ```
 
 ## 詳細ドキュメント

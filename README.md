@@ -162,6 +162,46 @@ The local server roots at the directory of the opened file, so relative paths wo
 
 See [docs/advanced.md](docs/advanced.md) for details.
 
+### Background Server
+
+Control the preview server without blocking the terminal.
+
+| Flag       | Short | Description                                                                                                        |
+| ---------- | ----- | ------------------------------------------------------------------------------------------------------------------ |
+| `--watch`  | `-w`  | Start the server in the background, or switch the current sketch if already running. Opens the browser by default. |
+| `--status` | `-s`  | Show whether the server is running and which file it is serving.                                                   |
+| `--quit`   | `-q`  | Stop the running server.                                                                                           |
+
+```bash
+sketch --watch path/to/sketch.js
+sketch -w another.mod.js --no-open
+sketch --status
+sketch -q
+```
+
+### vifm
+
+```vifm
+command! SketchWatch  !sketch --watch %"f
+command! SketchStatus !sketch --status
+command! SketchQuit   !sketch --quit
+
+nnoremap ,o :FZFrgFile<cr>
+```
+
+### yazi
+
+```yazi
+[[mgr.prepend_keymap]]
+on   = "<C-w>"
+run  = "shell -- sketch --watch %s"
+desc = "Sketch watch"
+[[mgr.prepend_keymap]]
+on   = "<C-d>"
+run  = "shell -- sketch --quit"
+desc = "Sketch quit"
+```
+
 ### About search
 
 - `file` uses `fd` to list files.
@@ -219,10 +259,11 @@ sketch
 │   └── config
 │       └── Open config.json
 │
-└── Server mode (--server)
+└── Server mode (--server / --watch)
     ├── Serve sketch with p5.js wrapper
     ├── Live reload via SSE
-    └── File watching with fsnotify
+    ├── File watching with fsnotify
+    └── Switch / status / quit via HTTP endpoints
 ```
 
 ## Further Reading
