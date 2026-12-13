@@ -646,7 +646,6 @@ func RunQuit(cfg config.Config) {
 	if resp != nil {
 		resp.Body.Close()
 	}
-	fmt.Println("quit")
 }
 
 func openBrowser(rawURL, path string, args []string) error {
