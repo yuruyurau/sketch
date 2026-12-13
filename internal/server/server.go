@@ -672,6 +672,10 @@ func openBrowser(rawURL, path string, args []string) error {
 		}
 	}
 
+	if err := detach(cmd); err != nil {
+		return fmt.Errorf(language.T("server.browser.start.failed"), err)
+	}
+
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf(language.T("server.browser.start.failed"), err)
 	}
