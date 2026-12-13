@@ -192,7 +192,7 @@ Examples for editors and file managers:
   <summary>vifm</summary>
 
   ```vifm
-  command! SketchWatch  !sketch --watch %"f
+  command! Sketch       !sketch --watch %"f
   command! SketchStatus !sketch --status %S
   command! SketchQuit   !sketch --quit
 
