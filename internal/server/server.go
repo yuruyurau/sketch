@@ -656,17 +656,26 @@ func openBrowser(rawURL, path string, args []string) error {
 
 	var cmd *exec.Cmd
 	if path != "" && config.FileExists(path) {
-		fullArgs := make([]string, 0, len(args)+1)
-		fullArgs = append(fullArgs, args...)
-		fullArgs = append(fullArgs, rawURL)
-		cmd = exec.Command(path, fullArgs...)
+		switch runtime.GOOS {
+		case "darwin":
+			fullArgs := make([]string, 0, len(args)+4)
+			fullArgs = append(fullArgs, "-g", "-a", path)
+			fullArgs = append(fullArgs, args...)
+			fullArgs = append(fullArgs, rawURL)
+			cmd = exec.Command("open", fullArgs...)
+		default:
+			fullArgs := make([]string, 0, len(args)+1)
+			fullArgs = append(fullArgs, args...)
+			fullArgs = append(fullArgs, rawURL)
+			cmd = exec.Command(path, fullArgs...)
+		}
 	} else {
 		switch runtime.GOOS {
 		case "windows":
 			escapedURL := strings.ReplaceAll(rawURL, "&", "^&")
 			cmd = exec.Command("cmd", "/c", "start", "", escapedURL)
 		case "darwin":
-			cmd = exec.Command("open", rawURL)
+			cmd = exec.Command("open", "-g", rawURL)
 		default:
 			cmd = exec.Command("xdg-open", rawURL)
 		}
@@ -676,7 +685,10 @@ func openBrowser(rawURL, path string, args []string) error {
 		return fmt.Errorf(language.T("server.browser.start.failed"), err)
 	}
 
-	if err := cmd.Start(); err != nil {
+	err = keepFocus(func() error {
+		return cmd.Start()
+	})
+	if err != nil {
 		return fmt.Errorf(language.T("server.browser.start.failed"), err)
 	}
 
