@@ -10,18 +10,18 @@ Select one or more sketches (fzf multi-select) and record them sequentially as v
 
 Before recording starts you can override the following values (press Enter to accept the default):
 
-| Option       | Description                    | Notes / Default                                            |
-| ------------ | ------------------------------ | ---------------------------------------------------------- |
-| fps          | Frame rate                     |                                                            |
-| total        | Total frames to record         | Arithmetic expressions allowed (e.g. `60*30`). Integer ≥ 1 |
-| start        | Starting frame                 | Advances the sketch by this many frames before recording   |
-| codec        | `vp9` or `h264`                | `vp9` → webm, otherwise mp4                                |
-| crf          | Quality (lower = better)       |                                                            |
-| pixelDensity | pixelDensity during recording  |                                                            |
-| timeout      | Overall timeout in minutes     | `0` or negative = disabled. Default: 60                    |
-| maxFail      | Max consecutive frame failures | Default: 10                                                |
-| p5Version    | p5.js version                  |                                                            |
-| p5Source     | Source of p5.js                |                                                            |
+| Option       | Description                    | Notes / Default                                                   |
+| ------------ | ------------------------------ | ----------------------------------------------------------------- |
+| fps          | Frame rate                     | `60`                                                              |
+| total        | Total frames to record         | `300` (arithmetic expressions allowed, e.g. `60*30`). Integer ≥ 1 |
+| start        | Starting frame                 | `0` (advances the sketch by this many frames before recording)    |
+| codec        | `vp9` or `h264`                | `vp9` (→ webm, otherwise mp4)                                     |
+| crf          | Quality (lower = better)       | `14`                                                              |
+| pixelDensity | pixelDensity during recording  | `1.0`                                                             |
+| timeout      | Overall timeout in minutes     | `60` (`0` or negative = disabled)                                 |
+| maxFail      | Max consecutive frame failures | `10`                                                              |
+| p5Version    | p5.js version                  | `"2"`                                                             |
+| p5Source     | Source of p5.js                | `"auto"`                                                          |
 
 Output directory is `outDir` from config.  
 Filename includes the sketch name (e.g. `sketchname_20261128_135000.mp4`)
