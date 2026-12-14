@@ -67,6 +67,26 @@ func ExpandPath(p string) string {
 func LoadConfig() Config {
 	var cfg Config
 
+	// Basic
+	cfg.Editor = "nvim"
+	cfg.P5Version = "2"
+	cfg.P5Source = "auto"
+
+	// Server
+	cfg.Server.Port = 5173
+	cfg.Server.OpenBrowser = true
+
+	// Record
+	cfg.Record.Port = 5174
+	cfg.Record.FPS = 60
+	cfg.Record.Total = 300
+	cfg.Record.Start = 0
+	cfg.Record.CRF = 14
+	cfg.Record.Codec = "vp9"
+	cfg.Record.Preset = "slow"
+	cfg.Record.CPUUsed = "1"
+	cfg.Record.G = 15
+	cfg.Record.PixelDensity = 1.0
 	cfg.Record.Timeout = 60
 	cfg.Record.MaxFail = 10
 
@@ -83,11 +103,15 @@ func LoadConfig() Config {
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		log.Fatal(err)
 	}
-
+	if cfg.Server.Browser.Args == nil {
+		cfg.Server.Browser.Args = []string{}
+	}
+	if cfg.Record.Browser.Args == nil {
+		cfg.Record.Browser.Args = []string{}
+	}
 	if cfg.Record.MaxFail <= 0 {
 		cfg.Record.MaxFail = 10
 	}
-
 	if cfg.Editor == "" {
 		cfg.Editor = "nvim"
 	}

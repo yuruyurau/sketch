@@ -83,16 +83,16 @@ To use a local file:
 
 ### Basic Settings
 
-| Key           | Description                                                                                                                                | Example / Default               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
-| `editor`      | Editor to use                                                                                                                              | `nvim` (default)                |
-| `p5Version`   | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x)                                                                                | `"2"`                           |
-| `p5Source`    | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`                                                                                          | `"auto"`                        |
-| `p5LocalPath` | Path to the local p5.js                                                                                                                    | `"~/.config/sketch/p5.min.js"`  |
-| `sketchDir`   | Directory for sketches                                                                                                                     | `"~/Documents/sketches"`        |
-| `outDir`      | Output directory for recordings                                                                                                            | `"~/Documents/sketches/record"` |
-| `lang`        | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                        | unset (Default)                 |
-| `fzfSort`     | Sort order for file search<br>`mtime-` (newest first) / `mtime+` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order | `"default"`                     |
+| Key           | Description                                                                                                                                | Example / Default              |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------ |
+| `editor`      | Editor to use                                                                                                                              | `nvim` (default)               |
+| `p5Version`   | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x)                                                                                | `"2"`                          |
+| `p5Source`    | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`                                                                                          | `"auto"`                       |
+| `p5LocalPath` | Path to the local p5.js                                                                                                                    | `"~/.config/sketch/p5.min.js"` |
+| `sketchDir`   | Directory for sketches                                                                                                                     | `"~/Documents/sketches"`       |
+| `outDir`      | Output directory for recordings                                                                                                            | `sketchDir/record` if omitted  |
+| `lang`        | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                        | unset (Default)                |
+| `fzfSort`     | Sort order for file search<br>`mtime-` (newest first) / `mtime+` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order | `"default"`                    |
 
 ### Server Settings (`server`)
 
@@ -118,19 +118,19 @@ To use a local file:
 
 ### Recording Settings (`record`)
 
-| Key            | Description                               | Notes                                          |
-| -------------- | ----------------------------------------- | ---------------------------------------------- |
-| `port`         | Port for the recording server             | Prefer a different port from the normal server |
-| `fps`          | Frame rate                                |                                                |
-| `total`        | Total frames to record                    |                                                |
-| `start`        | Starting frame                            |                                                |
-| `codec`        | `vp9` or `h264`                           | `vp9` → webm, otherwise mp4                    |
-| `crf`          | Quality (lower = better)                  |                                                |
-| `preset`       | Preset for h264                           |                                                |
-| `cpuUsed`      | Speed setting for vp9                     |                                                |
-| `g`            | Keyframe interval                         |                                                |
-| `pixelDensity` | pixelDensity during recording             |                                                |
-| `timeout`      | Overall timeout in minutes                | `0` or negative = no timeout. Default: 60      |
-| `maxFail`      | Max consecutive frame failures            | Default: 10                                    |
-| `browser.path` | Chrome binary for recording               | **Required** (launched headless)               |
-| `browser.args` | Extra arguments for the recording browser |                                                |
+| Key            | Description                               | Notes / Default                              |
+| -------------- | ----------------------------------------- | -------------------------------------------- |
+| `port`         | Port for the recording server             | `5174` (prefer different from normal server) |
+| `fps`          | Frame rate                                | `60`                                         |
+| `total`        | Total frames to record                    | `300`                                        |
+| `start`        | Starting frame                            | `0`                                          |
+| `codec`        | `vp9` or `h264`                           | `vp9` (→ webm, otherwise mp4)                |
+| `crf`          | Quality (lower = better)                  | `14`                                         |
+| `preset`       | Preset for h264                           | `slow`                                       |
+| `cpuUsed`      | Speed setting for vp9                     | `"1"`                                        |
+| `g`            | Keyframe interval                         | `15`                                         |
+| `pixelDensity` | pixelDensity during recording             | `1.0`                                        |
+| `timeout`      | Overall timeout in minutes                | `60` (`0` or negative = no timeout)          |
+| `maxFail`      | Max consecutive frame failures            | `10`                                         |
+| `browser.path` | Chrome binary for recording               | **Required** (launched headless)             |
+| `browser.args` | Extra arguments for the recording browser | `[]`                                         |

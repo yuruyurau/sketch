@@ -19,8 +19,7 @@ A CLI tool for managing and editing p5.js sketches.
 ```json
 {
   "editor": "nvim",
-  "sketchDir": "~/Documents/sketches",
-  "outDir": "~/Documents/sketches/record"
+  "sketchDir": "~/Documents/sketches"
 }
 ```
 

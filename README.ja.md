@@ -20,7 +20,6 @@ p5.js のスケッチを管理・編集するための CLI ツール。
 {
   "editor": "nvim",
   "sketchDir": "~/Documents/sketches",
-  "outDir": "~/Documents/sketches/record"
 }
 ```
 
