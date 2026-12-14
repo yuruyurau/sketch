@@ -197,7 +197,8 @@ sketch -q
   command! SketchStatus !sketch --status %S
   command! SketchQuit   !sketch --quit
 
-  nnoremap ,o :FZFrgFile<cr>
+  nnoremap ,o :Sketch<cr>
+  nnoremap ,q :SketchQuit<cr>
   ```
 
   </details>
@@ -207,14 +208,14 @@ sketch -q
 
   ```toml
   [[mgr.prepend_keymap]]
-  on   = "<C-w>"
+  on   = [",", "o"]
   run  = "shell -- sketch --watch %s"
-  desc = "Sketch watch"
+  desc = "sketch"
 
   [[mgr.prepend_keymap]]
-  on   = "<C-d>"
+  on   = [",", "q"]
   run  = "shell -- sketch --quit"
-  desc = "Sketch quit"
+  desc = "sketch quit"
   ```
 
   </details>
