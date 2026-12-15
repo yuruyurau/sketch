@@ -6,17 +6,17 @@
 
 On launch, select a mode with fzf.
 
-| Mode                         | Description                                                                              |
-| ---------------------------- | ---------------------------------------------------------------------------------------- |
-| [today](#today)              | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if it doesn’t exist. |
-| [fuzzy](#fuzzy--exact--file) | Fuzzy search in sketch contents                                                          |
-| [exact](#fuzzy--exact--file) | Exact search in sketch contents                                                          |
-| [file](#fuzzy--exact--file)  | Search by filename                                                                       |
-| [add](#add)                  | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                              |
-| [record](#record)            | Record a sketch (requires ffmpeg)                                                        |
-| [build](#build)              | Bundle into static HTML (Bun required for `.mod.js`)                                     |
-| [sheet](#sheet)              | Create a contact sheet (requires ImageMagick)                                            |
-| [config](#config)            | Open config.json                                                                         |
+| Mode                      | Description                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------- |
+| [today](#today)           | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if it doesn’t exist. |
+| [fuzzy](#fuzzy--rg--file) | Fuzzy search in sketch contents (jumps to line)                                          |
+| [rg](#fuzzy--rg--file)    | Ripgrep search in sketch contents (jumps to line and column)                             |
+| [file](#fuzzy--rg--file)  | Search by filename                                                                       |
+| [add](#add)               | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                              |
+| [record](#record)         | Record a sketch (requires ffmpeg)                                                        |
+| [build](#build)           | Bundle into static HTML (Bun required for `.mod.js`)                                     |
+| [sheet](#sheet)           | Create a contact sheet (requires ImageMagick)                                            |
+| [config](#config)         | Open config.json                                                                         |
 
 ## Common Behavior
 
@@ -46,15 +46,15 @@ back    : Back to mode selection
 
 See [frag.md](frag.md) and [vert.md](vert.md) for details on shader modes.
 
-## fuzzy / exact / file
+## fuzzy / rg / file
 
-| Mode  | Search tool             | Notes                    |
-| ----- | ----------------------- | ------------------------ |
-| fuzzy | ripgrep + fzf           | Fuzzy search on contents |
-| exact | ripgrep + fzf `--exact` | Exact search on contents |
-| file  | fd + fzf                | Search by filename       |
+| Mode  | Search tool   | Notes                                                   |
+| ----- | ------------- | ------------------------------------------------------- |
+| fuzzy | ripgrep + fzf | Fuzzy search on contents. Jumps to line.                |
+| rg    | live ripgrep  | Live search (`--smart-case`). Jumps to line and column. |
+| file  | fd + fzf      | Search by filename                                      |
 
-- Cursor opens at the matching line (content search modes)
+- Content search modes open the editor at the matching position
 - The first option is `back:` (select it or press Esc to return to mode selection)
 - Sketches listed in `.ignore` / `.gitignore` are excluded
 - File search order can be set with `fzfSort` in config (`mtime-` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.

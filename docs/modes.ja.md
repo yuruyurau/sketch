@@ -6,17 +6,17 @@
 
 起動後、fzf でモードを選択します。
 
-| Mode                         | 説明                                                                        |
-| ---------------------------- | --------------------------------------------------------------------------- |
-| [today](#today)              | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag` / `.vert`。なければ作成） |
-| [fuzzy](#fuzzy--exact--file) | スケッチ内容をあいまい検索                                                  |
-| [exact](#fuzzy--exact--file) | スケッチ内容を完全一致検索                                                  |
-| [file](#fuzzy--exact--file)  | ファイル名で検索                                                            |
-| [add](#add)                  | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
-| [record](#record)            | スケッチを録画（ffmpeg が必要）                                             |
-| [build](#build)              | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                             |
-| [sheet](#sheet)              | コンタクトシートを作成（ImageMagick が必要）                                |
-| [config](#config)            | config.json を開く                                                          |
+| Mode                      | 説明                                                                        |
+| ------------------------- | --------------------------------------------------------------------------- |
+| [today](#today)           | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag` / `.vert`。なければ作成） |
+| [fuzzy](#fuzzy--rg--file) | スケッチ内容をあいまい検索（行にジャンプ）                                  |
+| [rg](#fuzzy--rg--file)    | スケッチ内容をripgrep検索（行と列にジャンプ）                               |
+| [file](#fuzzy--rg--file)  | ファイル名で検索                                                            |
+| [add](#add)               | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
+| [record](#record)         | スケッチを録画（ffmpeg が必要）                                             |
+| [build](#build)           | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                             |
+| [sheet](#sheet)           | コンタクトシートを作成（ImageMagick が必要）                                |
+| [config](#config)         | config.json を開く                                                          |
 
 ## 共通の動作
 
@@ -46,15 +46,15 @@ back    : モード選択に戻る
 
 フラグメントシェーダ / ポイント描画の詳細は [frag.ja.md](frag.ja.md) / [vert.ja.md](vert.ja.md) を参照。
 
-## fuzzy / exact / file
+## fuzzy / rg / file
 
-| モード | 検索ツール              | 備考               |
-| ------ | ----------------------- | ------------------ |
-| fuzzy  | ripgrep + fzf           | 内容をあいまい検索 |
-| exact  | ripgrep + fzf `--exact` | 内容を完全一致検索 |
-| file   | fd + fzf                | ファイル名で検索   |
+| モード | 検索ツール    | 備考                                                       |
+| ------ | ------------- | ---------------------------------------------------------- |
+| fuzzy  | ripgrep + fzf | 内容をあいまい検索。行にジャンプする。                     |
+| rg     | live ripgrep  | リアルタイム検索（`--smart-case`）。行と列にジャンプする。 |
+| file   | fd + fzf      | ファイル名で検索                                           |
 
-- 内容検索ではマッチした行にカーソルを置いて開く
+- 内容検索ではマッチした位置にカーソルを置いて開く
 - リストの先頭に `back:` があります（選択するか Esc でモード選択に戻る）
 - `.ignore` / `.gitignore` に書かれたスケッチは除外されます
 - file 検索の並び順は config の `fzfSort` で指定できます（`mtime-` が新しい順など）。未指定 / `""` / `"default"` は `fd` の出力順です。

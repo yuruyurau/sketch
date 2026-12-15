@@ -67,7 +67,7 @@ mv sketch /usr/local/bin/
 | ------------------------------------------------------------------------------------------------- | -------------------------- | ------------------------------------------------ |
 | [fzf](https://github.com/junegunn/fzf)                                                            | Mode selection & filtering | Interactive filtering                            |
 | [fd](https://github.com/sharkdp/fd)                                                               | File listing               | For `file` mode                                  |
-| [ripgrep](https://github.com/BurntSushi/ripgrep)                                                  | Content line listing       | For `fuzzy` / `exact` modes                      |
+| [ripgrep](https://github.com/BurntSushi/ripgrep)                                                  | Content line listing       | For `fuzzy` / `rg` modes                         |
 | [bat](https://github.com/sharkdp/bat)                                                             | Preview                    | For fzf preview                                  |
 | Browser                                                                                           | Preview                    | Any modern browser                               |
 | Editor                                                                                            | Editing                    | One of the supported editors (default is `nvim`) |
@@ -122,8 +122,8 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | Mode   | Description                                                                     |
 | ------ | ------------------------------------------------------------------------------- |
 | today  | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if missing. |
-| fuzzy  | Fuzzy search in sketch contents                                                 |
-| exact  | Exact search in sketch contents                                                 |
+| fuzzy  | Fuzzy search in sketch contents (jumps to line)                                 |
+| rg     | Ripgrep search in sketch contents (jumps to line and column)                    |
 | file   | Search by filename                                                              |
 | add    | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                     |
 | record | Record a sketch (requires ffmpeg)                                               |
@@ -221,10 +221,10 @@ Examples for editors and file managers:
 ### About search
 
 - `file` uses `fd` to list files.
-- `fuzzy` / `exact` use `ripgrep` to output all lines.
-- Actual filtering is done by `fzf` in both cases (`exact` uses `--exact` mode).
+- `fuzzy` uses `ripgrep` to output all lines, then filters with fzf (fuzzy). Jumps to the matching line.
+- `rg` uses live `ripgrep` search (`--smart-case`). Jumps to the matching line and column.
 - If `.gitignore` (or `.ignore`) exists, it is respected for exclusion (effective even outside a Git repository).
-- `file` uses `fd` to list files. Sorting can be controlled with `fzfSort` in config (`mtime+` / `mtime-` / `name+` / `name-`). Unset, `""`, or `"default"` keeps the original order.
+- `file` sorting can be controlled with `fzfSort` in config (`mtime+` / `mtime-` / `name+` / `name-`). Unset, `""`, or `"default"` keeps the original order.
 
 ### fzf Search Syntax
 
@@ -242,29 +242,44 @@ fzf uses extended-search mode by default. Space-separated terms are ANDed.
 | `!^foo` / `!foo$` | Inverse prefix/suffix          | `!^tmp` → does not start with tmp        |
 
 - `|` is OR. e.g. `^src \| ^lib` or `md$ \| txt$`
-- In exact mode (`--exact`), the default becomes exact match, and prefixing with `'` switches back to fuzzy.
 
 See [fzf Search syntax](https://junegunn.github.io/fzf/search-syntax/) for more details.
 
+### ripgrep Search Syntax (rg mode)
+
+In `rg` mode, the query is passed to ripgrep (`--smart-case`).
+
+| Input      | Meaning                                            | Example               |
+| ---------- | -------------------------------------------------- | --------------------- |
+| `foo`      | Match anywhere (case-insensitive if all lowercase) | `foo` → Foo, foo, FOO |
+| `Foo`      | Case-sensitive match                               | `Foo` → Foo only      |
+| `foo bar`  | Match the literal string "foo bar" (with space)    |                       |
+| `foo\|bar` | OR                                                 |                       |
+| `^foo`     | Start of line                                      |                       |
+| `foo$`     | End of line                                        |                       |
+| `.`        | Any character                                      |                       |
+
+See [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md) for more details.
+
 ### fzf Keybindings
 
-| Key                              | Action                                                                     |
-| -------------------------------- | -------------------------------------------------------------------------- |
-| `Ctrl+J` / `Ctrl+K` or `↑` / `↓` | Move selection                                                             |
-| `Enter`                          | Confirm                                                                    |
-| `Esc`                            | Cancel (go back one level)                                                 |
-| `Ctrl+Q`                         | Exit program                                                               |
-| `Ctrl+T`                         | Toggle preview (file / fuzzy / exact)                                      |
-| `Shift+J` / `Shift+K`            | Scroll preview (file / fuzzy / exact)                                      |
-| `Tab` / `Shift+Tab`              | Confirm (file / fuzzy / exact / build) / Toggle selection (record / sheet) |
-| `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all (record / sheet)                                 |
+| Key                              | Action                                                                  |
+| -------------------------------- | ----------------------------------------------------------------------- |
+| `Ctrl+J` / `Ctrl+K` or `↑` / `↓` | Move selection                                                          |
+| `Enter`                          | Confirm                                                                 |
+| `Esc`                            | Cancel (go back one level)                                              |
+| `Ctrl+Q`                         | Exit program                                                            |
+| `Ctrl+T`                         | Toggle preview (file / fuzzy / rg)                                      |
+| `Shift+J` / `Shift+K`            | Scroll preview (file / fuzzy / rg)                                      |
+| `Tab` / `Shift+Tab`              | Confirm (file / fuzzy / rg / build) / Toggle selection (record / sheet) |
+| `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all (record / sheet)                              |
 
 ### Architecture
 
 ```
 sketch
 ├── Interactive mode (fzf)
-│   ├── today / add / file / fuzzy / exact
+│   ├── today / add / file / fuzzy / rg
 │   │   └── Select file → start server → open editor
 │   ├── record
 │   │   └── Select file(s) + options → start recording server → chromedp + ffmpeg

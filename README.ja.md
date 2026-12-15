@@ -19,7 +19,7 @@ p5.js のスケッチを管理・編集するための CLI ツール。
 ```json
 {
   "editor": "nvim",
-  "sketchDir": "~/Documents/sketches",
+  "sketchDir": "~/Documents/sketches"
 }
 ```
 
@@ -67,7 +67,7 @@ mv sketch /usr/local/bin/
 | ----------------------------------------------------------------------------------------------------- | -------------------- | --------------------------------------------- |
 | [fzf](https://github.com/junegunn/fzf)                                                                | モード選択・絞り込み | インタラクティブな絞り込み                    |
 | [fd](https://github.com/sharkdp/fd)                                                                   | ファイル一覧取得     | `file` モード用                               |
-| [ripgrep](https://github.com/BurntSushi/ripgrep)                                                      | 内容の行一覧取得     | `fuzzy` / `exact` モード用                    |
+| [ripgrep](https://github.com/BurntSushi/ripgrep)                                                      | 内容の行一覧取得     | `fuzzy` / `rg` モード用                       |
 | [bat](https://github.com/sharkdp/bat)                                                                 | プレビュー           | fzf の preview 用                             |
 | ブラウザ                                                                                              | プレビュー           | 任意のモダンブラウザ                          |
 | エディタ                                                                                              | 編集                 | 対応エディタのいずれか（デフォルトは `nvim`） |
@@ -122,8 +122,8 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | Mode   | 説明                                                                        |
 | ------ | --------------------------------------------------------------------------- |
 | today  | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag` / `.vert`。なければ作成） |
-| fuzzy  | スケッチ内容をあいまい検索                                                  |
-| exact  | スケッチ内容を完全一致検索                                                  |
+| fuzzy  | スケッチ内容をあいまい検索（行にジャンプ）                                  |
+| rg     | スケッチ内容をripgrep検索（行と列にジャンプ）                               |
 | file   | ファイル名で検索                                                            |
 | add    | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
 | record | スケッチを録画（ffmpeg が必要）                                             |
@@ -222,10 +222,10 @@ sketch -q
 ### 検索について
 
 - `file` は `fd` でファイルを列挙します。
-- `fuzzy` / `exact` は `ripgrep` で全行を出力します。
-- 実際の絞り込みはどちらも `fzf` が行います（`exact` は `--exact` モード）。
+- `fuzzy` は `ripgrep` で全行を出力し、fzf で曖昧検索します。マッチした行にジャンプします。
+- `rg` は `ripgrep` によるリアルタイム検索です（`--smart-case`）。マッチした行と列にジャンプします。
 - `.gitignore`（または `.ignore`）がある場合は除外に使われます（Git リポジトリ外でも有効）。
-- `file` は `fd` でファイルを列挙します。並び順は config の `fzfSort` で指定できます（`mtime+` / `mtime-` / `name+` / `name-`）。未指定 / `""` / `"default"` は従来通りです。
+- `file` の並び順は config の `fzfSort` で指定できます（`mtime+` / `mtime-` / `name+` / `name-`）。未指定 / `""` / `"default"` は従来通りです。
 
 ### fzf の検索構文
 
@@ -243,29 +243,44 @@ fzf はデフォルトで拡張検索モードです。スペース区切りは 
 | `!^foo` / `!foo$` | 前方/後方の除外        | `!^tmp` → tmp で始まらない         |
 
 - `|` は OR。例: `^src \| ^lib` や `md$ \| txt$`
-- exact モード（`--exact`）ではデフォルトが完全一致になり、`'` を付けるとファジーに戻ります。
 
 詳しくは [fzf Search syntax](https://junegunn.github.io/fzf/search-syntax/) を参照。
 
+### ripgrep の検索構文（rg モード）
+
+`rg` モードではクエリが ripgrep に渡されます（`--smart-case`）。
+
+| 入力       | 意味                                               | 例                    |
+| ---------- | -------------------------------------------------- | --------------------- |
+| `foo`      | どこでもマッチ（すべて小文字なら大文字小文字無視） | `foo` → Foo, foo, FOO |
+| `Foo`      | 大文字小文字を区別                                 | `Foo` → Foo のみ      |
+| `foo bar`  | 「foo bar」（スペースを含む文字列）を探す          |                       |
+| `foo\|bar` | OR                                                 |                       |
+| `^foo`     | 行頭                                               |                       |
+| `foo$`     | 行末                                               |                       |
+| `.`        | 任意の1文字                                        |                       |
+
+詳細は [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE.md) を参照。
+
 ### fzf のキー操作
 
-| キー                                 | 動作                                                                  |
-| ------------------------------------ | --------------------------------------------------------------------- |
-| `Ctrl+J` / `Ctrl+K` または `↑` / `↓` | 選択を移動                                                            |
-| `Enter`                              | 決定                                                                  |
-| `Esc`                                | キャンセル（1段階戻る）                                               |
-| `Ctrl+Q`                             | プログラム終了                                                        |
-| `Ctrl+T`                             | プレビューの表示/非表示（file / fuzzy / exact）                       |
-| `Shift+J` / `Shift+K`                | プレビューをスクロール（file / fuzzy / exact）                        |
-| `Tab` / `Shift+Tab`                  | 決定（file / fuzzy / exact / build） / 選択のトグル（record / sheet） |
-| `Ctrl+A` / `Ctrl+D`                  | 全選択 / 全解除（record / sheet）                                     |
+| キー                                 | 動作                                                                 |
+| ------------------------------------ | -------------------------------------------------------------------- |
+| `Ctrl+J` / `Ctrl+K` または `↑` / `↓` | 選択を移動                                                           |
+| `Enter`                              | 決定                                                                 |
+| `Esc`                                | キャンセル（1段階戻る）                                              |
+| `Ctrl+Q`                             | プログラム終了                                                       |
+| `Ctrl+T`                             | プレビューの表示/非表示（file / fuzzy / rg）                         |
+| `Shift+J` / `Shift+K`                | プレビューをスクロール（file / fuzzy / rg）                          |
+| `Tab` / `Shift+Tab`                  | 決定（file / fuzzy / rg / build） / 選択の切り替え（record / sheet） |
+| `Ctrl+A` / `Ctrl+D`                  | 全選択 / 全解除（record / sheet）                                    |
 
 ### Architecture
 
 ```
 sketch
 ├── Interactive mode (fzf)
-│   ├── today / add / file / fuzzy / exact
+│   ├── today / add / file / fuzzy / rg
 │   │   └── Select file → start server → open editor
 │   ├── record
 │   │   └── Select file(s) + options → start recording server → chromedp + ffmpeg
