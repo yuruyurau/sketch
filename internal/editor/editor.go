@@ -13,7 +13,7 @@ import (
 	"github.com/yuruyurau/sketch/internal/util"
 )
 
-func StartServerAndEdit(cfg config.Config, target, line string) {
+func StartServerAndEdit(cfg config.Config, target, line, col string) {
 	var cmd *exec.Cmd
 	if util.IsPortInUse(cfg.Server.Port) {
 		fmt.Println(language.T("server.port.inuse", cfg.Server.Port))
@@ -36,7 +36,7 @@ func StartServerAndEdit(cfg config.Config, target, line string) {
 		}()
 	}
 
-	OpenEditor(ResolveEditor(cfg.Editor), target, line)
+	OpenEditor(ResolveEditor(cfg.Editor), target, line, col)
 
 	// if cmd != nil && cmd.Process != nil {
 	// 	log.Printf("ポート %d は閉じられました。", cfg.Server.Port)
@@ -70,38 +70,68 @@ func ResolveEditor(cfgEditor string) string {
 	return cfgEditor
 }
 
-func OpenEditor(editor, target, line string) {
+func OpenEditor(editor, target, line, col string) {
 	if editor == "" {
 		editor = "nvim"
 	}
 
 	var args []string
 	switch editor {
-	case "nvim", "vim", "vi", "neovide", "nano", "fresh", "micro", "edit":
+	case "nvim", "vim", "vi", "neovide":
 		if line != "" {
-			args = append(args, "+"+line)
+			if col != "" {
+				args = append(args, fmt.Sprintf("+call cursor(%s, %s)", line, col))
+			} else {
+				args = append(args, "+"+line)
+			}
 		}
 		args = append(args, target)
+
+	case "nano", "fresh", "micro", "edit":
+		if line != "" {
+			if col != "" {
+				args = append(args, "+"+line+","+col)
+			} else {
+				args = append(args, "+"+line)
+			}
+		}
+		args = append(args, target)
+
 	case "hx", "helix":
 		if line != "" {
-			args = append(args, target+":"+line)
+			loc := target + ":" + line
+			if col != "" {
+				loc += ":" + col
+			}
+			args = append(args, loc)
 		} else {
 			args = append(args, target)
 		}
+
 	case "zed", "zeditor":
 		args = append(args, "--wait")
 		if line != "" {
-			args = append(args, target+":"+line)
+			loc := target + ":" + line
+			if col != "" {
+				loc += ":" + col
+			}
+			args = append(args, loc)
 		} else {
 			args = append(args, target)
 		}
+
 	case "code", "code-insiders":
 		args = append(args, "--wait")
 		if line != "" {
-			args = append(args, "-g", target+":"+line)
+			loc := target + ":" + line
+			if col != "" {
+				loc += ":" + col
+			}
+			args = append(args, "-g", loc)
 		} else {
 			args = append(args, target)
 		}
+
 	default:
 		if line != "" {
 			args = append(args, "+"+line)

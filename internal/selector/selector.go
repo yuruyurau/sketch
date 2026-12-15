@@ -7,6 +7,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"sort"
 	"strings"
 	"time"
@@ -21,7 +22,7 @@ func Prompt(msg string) string {
 	return strings.TrimSpace(scanner.Text())
 }
 
-func FzfSelect(input string, extraArgs []string, dir string) string {
+func FzfSelect(input string, extraArgs []string, dir string, env []string) string {
 	args := append(extraArgs,
 		"--expect", "ctrl-q",
 		"--bind", "ctrl-q:accept",
@@ -31,8 +32,14 @@ func FzfSelect(input string, extraArgs []string, dir string) string {
 	if dir != "" {
 		cmd.Dir = dir
 	}
-	cmd.Stdin = strings.NewReader(input)
+	if input != "" {
+		cmd.Stdin = strings.NewReader(input)
+	}
 	cmd.Stderr = os.Stderr
+
+	if len(env) > 0 {
+		cmd.Env = env
+	}
 
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
@@ -137,7 +144,7 @@ func SelectFile(sketchDir, fzfSort string) string {
 		fzfArgs = append(fzfArgs, "--no-sort", "--tiebreak", "index")
 	}
 
-	selected := FzfSelect(input, fzfArgs, sketchDir)
+	selected := FzfSelect(input, fzfArgs, sketchDir, nil)
 
 	if selected == "" || strings.TrimSpace(selected) == back {
 		return ""
@@ -187,7 +194,7 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 		fzfArgs = append(fzfArgs, "--no-sort", "--tiebreak", "index")
 	}
 
-	selected := FzfSelect(input, fzfArgs, sketchDir)
+	selected := FzfSelect(input, fzfArgs, sketchDir, nil)
 
 	if selected == "" {
 		return nil
@@ -209,58 +216,135 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 	return paths
 }
 
-func SelectByContent(sketchDir string, exact bool) (string, string) {
-	args := []string{
-		"--line-number",
-		"--no-heading",
-		"--color=never",
-		"--smart-case",
-		"--hidden",
-		"--follow",
-		"--no-require-git",
-		"--glob", "!.git/**",
-		"--glob", "!.ignore",
-		"--glob", "!**/.ignore",
-		"", // 全行を出す
-		".",
+func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
+	back := language.T("selector.back")
+
+	// 1. fuzzy モード
+	if !isRg {
+		args := []string{
+			"--line-number",
+			"--with-filename",
+			"--no-heading",
+			"--color=never",
+			"--path-separator", "/",
+			"--smart-case",
+			"--hidden",
+			"--follow",
+			"--no-require-git",
+			"--max-columns=300",
+			"--max-columns-preview",
+			"--glob", "!.git/**",
+			"--glob", "!.ignore",
+			"--glob", "!**/.ignore",
+			"",
+		}
+
+		rg := exec.Command("rg", args...)
+		rg.Dir = sketchDir
+		out, err := rg.Output()
+		if err != nil {
+			return "", "", ""
+		}
+
+		fzfArgs := []string{
+			"--delimiter", ":",
+			"--nth", "3..",
+			"--style", "minimal",
+			"--layout", "reverse",
+			"--margin", "4,7",
+			"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
+			"--preview-window", "hidden,border,right,60%,+{2}+3/3",
+			"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+			"--cycle",
+			"--no-hscroll",
+		}
+
+		input := back + "\n" + string(out)
+		selected := FzfSelect(input, fzfArgs, sketchDir, nil)
+
+		if selected == "" || strings.TrimSpace(selected) == back {
+			return "", "", ""
+		}
+
+		parts := strings.SplitN(selected, ":", 3)
+		if len(parts) < 2 {
+			return "", "", ""
+		}
+		return filepath.Join(sketchDir, parts[0]), parts[1], "1"
 	}
 
-	rg := exec.Command("rg", args...)
-	rg.Dir = sketchDir
-	out, err := rg.Output()
-	if err != nil {
-		return "", ""
+	// 2. rg モード：rg --vimgrep によるリアルタイム検索＋正確な列ハイライト＆列ジャンプ
+	// colorOpts := "--color=always --colors path:none --colors match:fg:6 --colors match:style:bold"
+	colorOpts := "--color=always --colors match:fg:6 --colors match:style:bold"
+	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore"`
+
+	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
+	rgQuery := fmt.Sprintf(`rg --vimgrep %s %s -- {q}`, colorOpts, baseOpts)
+
+	var startBind, changeBind, toggleBind string
+	if runtime.GOOS == "windows" {
+		emptyCmd := fmt.Sprintf(`(chcp 65001 > nul & echo %s & %s) || ver > nul`, back, rgEmpty)
+
+		emptyEsc := fmt.Sprintf(`(chcp 65001 ^> nul ^& echo %s ^& %s^) ^|^| ver ^> nul`, back, rgEmpty)
+		queryEsc := fmt.Sprintf(`(chcp 65001 ^> nul ^& echo %s ^& %s^) ^|^| ver ^> nul`, back, rgQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
+		toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^))`, emptyEsc)
+		// toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+change-header(:: ^<ctrl-g^> to fuzzy^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^)+change-header(:: ^<ctrl-g^> to ripgrep^))`, emptyEsc)
+	} else {
+		emptyCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, rgEmpty)
+		queryCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, rgQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
+		toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )'; fi`, emptyCmd)
+		// toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+change-header(:: <ctrl-g> to fuzzy)+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )+change-header(:: <ctrl-g> to ripgrep)'; fi`, emptyCmd)
 	}
 
 	fzfArgs := []string{
-		"--delimiter", ":",
-		"--nth", "3..",
+		"--disabled",
+		"--ansi",
 		"--style", "minimal",
+		"--prompt", "> ",
+		"--info", "inline-right",
+		// "--header", ":: <ctrl-g> to fuzzy",
+		"--delimiter", ":",
+		"--nth", "4..",
 		"--layout", "reverse",
 		"--margin", "4,7",
-		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} {1}",
+		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
 		"--preview-window", "hidden,border,right,60%,+{2}+3/3",
+		"--bind", startBind,
+		"--bind", changeBind,
+		"--bind", toggleBind,
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
 		"--cycle",
 		"--no-hscroll",
 	}
 
-	if exact {
-		fzfArgs = append(fzfArgs, "--exact")
+	var fzfEnv []string
+	if runtime.GOOS == "windows" {
+		for _, e := range os.Environ() {
+			if !strings.HasPrefix(e, "SHELL=") {
+				fzfEnv = append(fzfEnv, e)
+			}
+		}
+		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
+		_ = exec.Command("cmd", "/c", "chcp 65001 > nul").Run()
 	}
 
-	input := language.T("selector.back") + "\n" + string(out)
-	selected := FzfSelect(input, fzfArgs, sketchDir)
+	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
 
-	if selected == "" || strings.TrimSpace(selected) == language.T("selector.back") {
-		return "", ""
+	if selected == "" || strings.TrimSpace(selected) == back {
+		return "", "", ""
 	}
 
-	parts := strings.SplitN(selected, ":", 3)
-	if len(parts) < 2 {
-		return "", ""
+	parts := strings.SplitN(selected, ":", 4)
+	if len(parts) < 3 {
+		return "", "", ""
 	}
-	return filepath.Join(sketchDir, parts[0]), parts[1]
+	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
 }
 
 func ShowSketchList(sketches []string, sketchDir string) {
@@ -286,5 +370,5 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		"--no-multi",
 		"--bind", "enter:abort,esc:abort",
 		"--header", language.T("selector.list.header"),
-	}, sketchDir)
+	}, sketchDir, nil)
 }

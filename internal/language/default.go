@@ -4,7 +4,7 @@ var Default = map[string]string{
 	// modes
 	"mode.today":  "today : 今日のスケッチを開く",
 	"mode.fuzzy":  "fuzzy : 内容のあいまい検索",
-	"mode.exact":  "exact : 内容の完全一致検索",
+	"mode.rg":     "rg    : 内容のripgrep検索",
 	"mode.file":   "file  : ファイル名検索",
 	"mode.add":    "add   : スケッチ作成",
 	"mode.record": "record: 録画する",

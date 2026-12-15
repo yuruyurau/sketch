@@ -133,7 +133,7 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			"--color", "label:italic",
 			"--header-lines", strconv.Itoa(len(infoLines)),
 			"--color", "header:-1",
-		}, "")
+		}, "", nil)
 
 		if selected == "" {
 			return nil

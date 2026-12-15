@@ -29,7 +29,7 @@ func RunInteractive(cfg config.Config) {
 		modes := strings.Join([]string{
 			language.T("mode.today"),
 			language.T("mode.fuzzy"),
-			language.T("mode.exact"),
+			language.T("mode.rg"),
 			language.T("mode.file"),
 			language.T("mode.add"),
 			language.T("mode.record"),
@@ -49,7 +49,7 @@ func RunInteractive(cfg config.Config) {
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
 			"--color", "label:italic",
-		}, "")
+		}, "", nil)
 		if selected == "" {
 			return
 		}
@@ -106,7 +106,7 @@ func RunInteractive(cfg config.Config) {
 				"--border-label", "**sketch**",
 				"--border-label-pos", "-3",
 				"--color", "label:italic",
-			}, "")
+			}, "", nil)
 			if sel == "" || strings.Contains(sel, "back") {
 				continue
 			}
@@ -127,7 +127,7 @@ func RunInteractive(cfg config.Config) {
 			if !config.FileExists(path) {
 				util.EnsureTemplate(path)
 			}
-			editor.StartServerAndEdit(cfg, path, "")
+			editor.StartServerAndEdit(cfg, path, "", "")
 			continue
 
 		case "add":
@@ -180,7 +180,7 @@ func RunInteractive(cfg config.Config) {
 					"--border-label", "**sketch**",
 					"--border-label-pos", "-3",
 					"--color", "label:italic",
-				}, "")
+				}, "", nil)
 				if sel == "" || strings.Contains(sel, "back") {
 					continue
 				}
@@ -199,7 +199,7 @@ func RunInteractive(cfg config.Config) {
 
 			path := filepath.Join(cfg.SketchDir, base+ext)
 			util.EnsureTemplate(path)
-			editor.StartServerAndEdit(cfg, path, "")
+			editor.StartServerAndEdit(cfg, path, "", "")
 			continue
 
 		case "file":
@@ -208,17 +208,17 @@ func RunInteractive(cfg config.Config) {
 				if path == "" {
 					break
 				}
-				editor.StartServerAndEdit(cfg, path, "")
+				editor.StartServerAndEdit(cfg, path, "", "")
 			}
 			continue
 
-		case "fuzzy", "exact":
+		case "fuzzy", "rg":
 			for {
-				path, line := selector.SelectByContent(cfg.SketchDir, mode == "exact")
+				path, line, col := selector.SelectByContent(cfg.SketchDir, mode == "rg")
 				if path == "" {
 					break
 				}
-				editor.StartServerAndEdit(cfg, path, line)
+				editor.StartServerAndEdit(cfg, path, line, col)
 			}
 			continue
 
@@ -255,7 +255,7 @@ func RunInteractive(cfg config.Config) {
 				os.Exit(1)
 			}
 			configPath := filepath.Join(home, ".config", "sketch", "config.json")
-			editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "")
+			editor.OpenEditor(editor.ResolveEditor(cfg.Editor), configPath, "", "")
 			cfg = config.LoadConfig()
 
 		case "quit":
@@ -323,7 +323,7 @@ func RunBuildInteractive(cfg config.Config, jsPath string) {
 			"--color", "label:italic",
 			"--header-lines", strconv.Itoa(len(infoLines)),
 			"--color", "header:-1",
-		}, "")
+		}, "", nil)
 
 		if selected == "" {
 			return
@@ -509,7 +509,7 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			"--border",
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
-		}, "")
+		}, "", nil)
 		if selected == "" {
 			return nil, "", ""
 		}
