@@ -359,6 +359,8 @@ func SelectByUgrep(sketchDir string) (string, string, string) {
 
 	var startBind, changeBind string
 	if runtime.GOOS == "windows" {
+		// emptyCmd := fmt.Sprintf(`(chcp 65001 >nul & echo 検索文字を入力してください & echo %s) || ver >nul`, back)
+		// emptyEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo 検索文字を入力してください ^& echo %s^) ^|^| ver ^>nul`, back)
 		emptyCmd := fmt.Sprintf(`(chcp 65001 >nul & echo %s) || ver >nul`, back)
 		emptyEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s^) ^|^| ver ^>nul`, back)
 		queryEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s ^& %s^) ^|^| ver ^>nul`, back, ugQuery)
@@ -366,6 +368,7 @@ func SelectByUgrep(sketchDir string) (string, string, string) {
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
 	} else {
+		// emptyCmd := fmt.Sprintf(`printf '%%s\n%%s\n' "検索文字を入力してください" %q`, back)
 		emptyCmd := fmt.Sprintf(`printf '%%s\n' %q`, back)
 		queryCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, ugQuery)
 
