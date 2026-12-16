@@ -30,6 +30,7 @@ func RunInteractive(cfg config.Config) {
 			language.T("mode.today"),
 			language.T("mode.fuzzy"),
 			language.T("mode.rg"),
+			language.T("mode.ug"),
 			language.T("mode.file"),
 			language.T("mode.add"),
 			language.T("mode.record"),
@@ -215,6 +216,16 @@ func RunInteractive(cfg config.Config) {
 		case "fuzzy", "rg":
 			for {
 				path, line, col := selector.SelectByContent(cfg.SketchDir, mode == "rg")
+				if path == "" {
+					break
+				}
+				editor.StartServerAndEdit(cfg, path, line, col)
+			}
+			continue
+
+		case "ug":
+			for {
+				path, line, col := selector.SelectByUgrep(cfg.SketchDir)
 				if path == "" {
 					break
 				}

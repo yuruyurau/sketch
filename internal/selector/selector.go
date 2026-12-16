@@ -351,6 +351,72 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
 }
 
+func SelectByUgrep(sketchDir string) (string, string, string) {
+	back := language.T("selector.back")
+
+	// ugQuery := `ugrep -r -Z1 -n -k --color=always --pretty=never --colors=mt=36 --smart-case --hidden --ignore-files --glob=!**.git/** --glob=!.gitignore -- {q}`
+	ugQuery := `ugrep -r -Zbest1 -n -k --color=always --pretty=never --colors=mt=36 --smart-case --hidden --ignore-files --glob=!**.git/** --glob=!.gitignore -- {q}`
+
+	var startBind, changeBind string
+	if runtime.GOOS == "windows" {
+		emptyCmd := fmt.Sprintf(`(chcp 65001 >nul & echo %s) || ver >nul`, back)
+		emptyEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s^) ^|^| ver ^>nul`, back)
+		queryEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s ^& %s^) ^|^| ver ^>nul`, back, ugQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
+	} else {
+		emptyCmd := fmt.Sprintf(`printf '%%s\n' %q`, back)
+		queryCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, ugQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
+	}
+
+	fzfArgs := []string{
+		"--disabled",
+		"--ansi",
+		"--style", "minimal",
+		"--prompt", "> ",
+		"--info", "inline-right",
+		"--delimiter", ":",
+		"--nth", "4..",
+		"--layout", "reverse",
+		"--margin", "11%,6.5%",
+		"--highlight-line",
+		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
+		"--preview-window", "hidden,border-none,right,50%,+{2}+3/3",
+		"--bind", startBind,
+		"--bind", changeBind,
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+		"--cycle",
+		"--no-hscroll",
+	}
+
+	var fzfEnv []string
+	if runtime.GOOS == "windows" {
+		for _, e := range os.Environ() {
+			if !strings.HasPrefix(e, "SHELL=") {
+				fzfEnv = append(fzfEnv, e)
+			}
+		}
+		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
+		_ = exec.Command("cmd", "/c", "chcp 65001 >nul").Run()
+	}
+
+	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
+
+	if selected == "" || strings.TrimSpace(selected) == back {
+		return "", "", ""
+	}
+
+	parts := strings.SplitN(selected, ":", 4)
+	if len(parts) < 3 {
+		return "", "", ""
+	}
+	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
+}
+
 func ShowSketchList(sketches []string, sketchDir string) {
 	var buf strings.Builder
 	for _, s := range sketches {
