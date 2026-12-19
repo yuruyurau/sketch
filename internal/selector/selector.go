@@ -354,23 +354,32 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 func SelectByUgrep(sketchDir string) (string, string, string) {
 	back := language.T("selector.back")
 
-	// ugQuery := `ugrep -r -Z1 -n -k --color=always --pretty=never --colors=mt=36 --smart-case --hidden --ignore-files --glob=!**.git/** --glob=!.gitignore -- {q}`
-	ugQuery := `ugrep -r -Zbest1 -n -k --color=always --pretty=never --colors=mt=36 --smart-case --hidden --ignore-files --glob=!**.git/** --glob=!.gitignore -- {q}`
+	ugBase := `ugrep -r -I -n -k -o -B17 -A91 --color=always --pretty=never --colors=mt=36 --smart-case --hidden --ignore-files=.gitignore --ignore-files=.ignore --exclude-dir=.git`
+	ugExact := ugBase + ` -- {q}`
+	ugFuzzy := ugBase + ` -Zbest1 -- {q}`
 
 	var startBind, changeBind string
 	if runtime.GOOS == "windows" {
-		// emptyCmd := fmt.Sprintf(`(chcp 65001 >nul & echo 検索文字を入力してください & echo %s) || ver >nul`, back)
-		// emptyEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo 検索文字を入力してください ^& echo %s^) ^|^| ver ^>nul`, back)
 		emptyCmd := fmt.Sprintf(`(chcp 65001 >nul & echo %s) || ver >nul`, back)
 		emptyEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s^) ^|^| ver ^>nul`, back)
-		queryEsc := fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s ^& %s^) ^|^| ver ^>nul`, back, ugQuery)
+
+		var queryEsc string
+		if _, err := exec.LookPath("awk"); err == nil {
+			queryEsc = fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s ^& (%s ^& %s^) ^| awk -F: ^"!seen[$1\":\"$2\":\"$3]++^"^) ^|^| ver ^>nul`, back, ugExact, ugFuzzy)
+		} else {
+			queryEsc = fmt.Sprintf(`(chcp 65001 ^>nul ^& echo %s ^& %s ^& %s^) ^|^| ver ^>nul`, back, ugExact, ugFuzzy)
+		}
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
 	} else {
-		// emptyCmd := fmt.Sprintf(`printf '%%s\n%%s\n' "検索文字を入力してください" %q`, back)
 		emptyCmd := fmt.Sprintf(`printf '%%s\n' %q`, back)
-		queryCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, ugQuery)
+		var queryCmd string
+		if _, err := exec.LookPath("awk"); err == nil {
+			queryCmd = fmt.Sprintf(`{ printf '%%s\n' %q; { %s; %s; } | awk -F: '!seen[$1":"$2":"$3]++'; } || true`, back, ugExact, ugFuzzy)
+		} else {
+			queryCmd = fmt.Sprintf(`{ printf '%%s\n' %q; %s; %s; } || true`, back, ugExact, ugFuzzy)
+		}
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
