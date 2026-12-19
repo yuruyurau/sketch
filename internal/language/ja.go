@@ -193,7 +193,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 
 	// selector
 	"selector.back":        "back: モード選択に戻る",
-	"selector.list.header": "Enter / Esc で戻る",
+	"selector.list.header": "Enter / Esc で戻る · Ctrl+T でプレビュー",
 
 	// build
 	"build.usage":                 "使い方: sketch build [options] <file.js|file.mod.js>",

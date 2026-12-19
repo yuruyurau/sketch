@@ -193,7 +193,7 @@ var Default = map[string]string{
 
 	// selector
 	"selector.back":        "back: モード選択に戻る",
-	"selector.list.header": "Press Enter / Esc to return",
+	"selector.list.header": "Enter / Esc to return · Ctrl+T to preview",
 
 	// build
 	"build.usage":                 "usage: sketch build [options] <file.js|file.mod.js>",

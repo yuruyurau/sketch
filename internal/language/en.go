@@ -193,7 +193,7 @@ var En = cloneAndOverride(Default, map[string]string{
 
 	// selector
 	"selector.back":        "back: Back to mode selection",
-	"selector.list.header": "Press Enter / Esc to return",
+	"selector.list.header": "Enter / Esc to return · Ctrl+T to preview",
 
 	// build
 	"build.usage":                 "usage: sketch build [options] <file.js|file.mod.js>",

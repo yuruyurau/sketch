@@ -279,9 +279,8 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		return filepath.Join(sketchDir, parts[0]), parts[1], "1"
 	}
 
-	// 2. rg モード：rg --vimgrep によるリアルタイム検索＋正確な列ハイライト＆列ジャンプ
-	// colorOpts := "--color=always --colors path:none --colors match:fg:6 --colors match:style:bold"
-	colorOpts := "--color=always --colors match:fg:6 --colors match:style:bold"
+	// 2. rg モード
+	colorOpts := "--color=always --colors path:none --colors match:fg:6 --colors match:style:bold"
 	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore"`
 
 	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
@@ -580,8 +579,9 @@ func SelectOutput(cfg config.Config) []struct {
 		"--style", "minimal",
 		"--layout", "reverse",
 		"--margin", "11%,6.5%",
+		"--info", "inline-right",
 		"--highlight-line",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
+		"--bind", "J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
 		"--cycle",
 		"--no-hscroll",
 	}, cfg.SketchDir, nil)
@@ -658,7 +658,9 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		"--border-label", "**sketch**",
 		"--border-label-pos", "-3",
 		"--no-multi",
-		"--bind", "enter:abort,esc:abort",
+		"--preview", "bat --style=plain --color=always --wrap=never {}",
+		"--preview-window", "hidden,border,right,50%",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,enter:abort,esc:abort,ctrl-q:abort",
 		"--header", language.T("selector.list.header"),
 	}, sketchDir, nil)
 }

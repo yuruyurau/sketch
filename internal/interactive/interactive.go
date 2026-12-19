@@ -46,7 +46,7 @@ func RunInteractive(cfg config.Config) {
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "2,7",
-			"--height", "19",
+			"--height", "20",
 			"--border",
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
