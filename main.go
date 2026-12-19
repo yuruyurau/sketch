@@ -2,13 +2,17 @@ package main
 
 import (
 	"flag"
+	"fmt"
 	"log"
+	"os"
 
 	"github.com/yuruyurau/sketch/internal/build"
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/interactive"
 	"github.com/yuruyurau/sketch/internal/server"
 )
+
+var version = "dev"
 
 var (
 	serverMode    = flag.Bool("server", false, "run as server")
@@ -17,12 +21,17 @@ var (
 	p5VersionFlag = flag.String("p5-version", "", "override p5Version")
 	p5SourceFlag  = flag.String("p5-source", "", "override p5Source")
 
-	watchFlag  bool
-	statusFlag bool
-	quitFlag   bool
+	versionFlag bool
+	watchFlag   bool
+	statusFlag  bool
+	quitFlag    bool
 )
 
 func init() {
+	flag.BoolVar(&versionFlag, "version", false, "print version and exit")
+	flag.BoolVar(&versionFlag, "v", false, "alias for --version")
+	flag.BoolVar(&versionFlag, "V", false, "alias for --version")
+
 	flag.BoolVar(&watchFlag, "watch", false, "start or switch server in background")
 	flag.BoolVar(&watchFlag, "w", false, "alias for --watch")
 
@@ -36,6 +45,12 @@ func init() {
 func main() {
 	log.SetFlags(0)
 	flag.Parse()
+
+	if versionFlag {
+		fmt.Println(version)
+		os.Exit(0)
+	}
+
 	cfg := config.LoadConfig()
 	if *portFlag > 0 {
 		cfg.Server.Port = *portFlag
