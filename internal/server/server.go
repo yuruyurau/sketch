@@ -523,7 +523,6 @@ func RunView(cfg config.Config, args []string, noOpen bool) {
 		return
 	}
 
-	// ポート使用中 → 切り替え
 	u := fmt.Sprintf("http://127.0.0.1:%d/__switch", port)
 	reqURL, _ := url.Parse(u)
 	q := reqURL.Query()
@@ -537,16 +536,30 @@ func RunView(cfg config.Config, args []string, noOpen bool) {
 
 	resp, err := http.Get(reqURL.String())
 	if err != nil || resp.StatusCode != http.StatusOK {
+		if resp != nil {
+			resp.Body.Close()
+		}
 		fmt.Fprintf(os.Stderr, "switch failed: %v\n", err)
 		os.Exit(1)
 	}
-	if resp != nil {
-		resp.Body.Close()
-	}
-	if !noOpen {
+	defer resp.Body.Close()
+
+	clients, _ := strconv.Atoi(resp.Header.Get("X-Sketch-Clients"))
+	hasClient := clients > 0
+
+	if !noOpen && !hasClient {
 		url := fmt.Sprintf("http://localhost:%d/", port)
 		openBrowser(url, cfg.Server.Browser.Path, cfg.Server.Browser.Args)
 	}
+}
+
+func (s *Server) clientCount() int {
+	count := 0
+	s.clients.Range(func(_, _ any) bool {
+		count++
+		return true
+	})
+	return count
 }
 
 func (s *Server) handleSwitch(w http.ResponseWriter, r *http.Request) {
@@ -555,7 +568,9 @@ func (s *Server) handleSwitch(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "missing path", http.StatusBadRequest)
 		return
 	}
+	clients := s.clientCount()
 	s.Switch(paths)
+	w.Header().Set("X-Sketch-Clients", strconv.Itoa(clients))
 	w.WriteHeader(http.StatusOK)
 	fmt.Fprint(w, "ok")
 }
