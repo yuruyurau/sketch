@@ -99,7 +99,6 @@ mv sketch /usr/local/bin/
 
 - ffmpeg: `brew install ffmpeg` / `scoop install ffmpeg` / `winget install Gyan.FFmpeg`
 - Bun: https://bun.sh
-  | ast | p5.js の構造検索（ast-grep。関数・色・イベントなど） |
 - ImageMagick: `brew install imagemagick` / `scoop install imagemagick` / `winget install ImageMagick.ImageMagick`
 
 </details>
