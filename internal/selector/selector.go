@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/language"
 )
 
@@ -534,6 +535,106 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 
 	file := strings.TrimSpace(parts[1])
 	return filepath.Join(sketchDir, file), parts[2], "1"
+}
+
+func SelectOutput(cfg config.Config) []struct {
+	Path  string
+	IsDir bool
+} {
+	back := language.T("selector.back")
+
+	var lines []string
+	lines = append(lines, back)
+	lines = append(lines, language.T("output.record"))
+	lines = append(lines, language.T("output.build"))
+	lines = append(lines, language.T("output.sheet"))
+
+	buildDir := filepath.Join(cfg.SketchDir, "dist")
+	sheetDir := filepath.Join(cfg.SketchDir, "sheet")
+
+	if files, err := os.ReadDir(cfg.OutDir); err == nil {
+		for _, f := range files {
+			if !f.IsDir() {
+				lines = append(lines, "record/"+f.Name())
+			}
+		}
+	}
+	if files, err := os.ReadDir(buildDir); err == nil {
+		for _, f := range files {
+			if !f.IsDir() {
+				lines = append(lines, "build/"+f.Name())
+			}
+		}
+	}
+	if files, err := os.ReadDir(sheetDir); err == nil {
+		for _, f := range files {
+			if !f.IsDir() {
+				lines = append(lines, "sheet/"+f.Name())
+			}
+		}
+	}
+
+	selected := FzfSelect(strings.Join(lines, "\n"), []string{
+		"--multi",
+		"--prompt", "> ",
+		"--style", "minimal",
+		"--layout", "reverse",
+		"--margin", "11%,6.5%",
+		"--highlight-line",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
+		"--cycle",
+		"--no-hscroll",
+	}, cfg.SketchDir, nil)
+
+	if selected == "" || selected == back {
+		return nil
+	}
+
+	var items []struct {
+		Path  string
+		IsDir bool
+	}
+	for line := range strings.SplitSeq(selected, "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
+		}
+
+		switch line {
+		case language.T("output.record"):
+			items = append(items, struct {
+				Path  string
+				IsDir bool
+			}{cfg.OutDir, true})
+		case language.T("output.build"):
+			items = append(items, struct {
+				Path  string
+				IsDir bool
+			}{buildDir, true})
+		case language.T("output.sheet"):
+			items = append(items, struct {
+				Path  string
+				IsDir bool
+			}{sheetDir, true})
+		default:
+			var full string
+			switch {
+			case strings.HasPrefix(line, "record/"):
+				full = filepath.Join(cfg.OutDir, strings.TrimPrefix(line, "record/"))
+			case strings.HasPrefix(line, "build/"):
+				full = filepath.Join(buildDir, strings.TrimPrefix(line, "build/"))
+			case strings.HasPrefix(line, "sheet/"):
+				full = filepath.Join(sheetDir, strings.TrimPrefix(line, "sheet/"))
+			}
+			if full != "" {
+				items = append(items, struct {
+					Path  string
+					IsDir bool
+				}{full, false})
+			}
+		}
+	}
+	return items
 }
 
 func ShowSketchList(sketches []string, sketchDir string) {

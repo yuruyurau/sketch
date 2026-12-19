@@ -11,7 +11,7 @@ var Default = map[string]string{
 	"mode.record": "record: 録画する",
 	"mode.build":  "build : ビルドする",
 	"mode.sheet":  "sheet : コンタクトシートを作る",
-	"mode.open":   "open  : フォルダを開く",
+	"mode.output": "output: アウトプットを開く",
 	"mode.config": "config: 設定ファイルを開く",
 	"mode.quit":   "quit  : バイバイ",
 
@@ -210,10 +210,10 @@ var Default = map[string]string{
 	"build.p5.copy.failed":        "failed to copy p5.min.js: %v",
 	"build.p5.auto.unavailable":   "p5Source=auto but neither CDN nor local p5 is available",
 
-	// open
-	"open.record": "record: フォルダを開く",
-	"open.build":  "build : フォルダを開く",
-	"open.sheet":  "sheet : フォルダを開く",
+	// output
+	"output.record": "record: フォルダを開く",
+	"output.build":  "build : フォルダを開く",
+	"output.sheet":  "sheet : フォルダを開く",
 
 	// server
 	"server.notfound":              "not found: %s",

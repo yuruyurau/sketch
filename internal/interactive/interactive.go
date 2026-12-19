@@ -6,9 +6,7 @@ import (
 	"log"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"time"
@@ -38,7 +36,7 @@ func RunInteractive(cfg config.Config) {
 			language.T("mode.record"),
 			language.T("mode.build"),
 			language.T("mode.sheet"),
-			language.T("mode.open"),
+			language.T("mode.output"),
 			language.T("mode.config"),
 			language.T("mode.quit"),
 		}, "\n")
@@ -262,52 +260,8 @@ func RunInteractive(cfg config.Config) {
 			sheet.SheetInteractive(cfg)
 			continue
 
-		case "open":
-			back := language.T("selector.back")
-			var options []string
-			options = append(options, back)
-
-			type folder struct {
-				label string
-				path  string
-			}
-			candidates := []folder{
-				{language.T("open.record"), cfg.OutDir},
-				{language.T("open.build"), filepath.Join(cfg.SketchDir, "dist")},
-				{language.T("open.sheet"), filepath.Join(cfg.SketchDir, "sheet")},
-			}
-
-			var available []folder
-			for _, c := range candidates {
-				if info, err := os.Stat(c.path); err == nil && info.IsDir() {
-					options = append(options, c.label)
-					available = append(available, c)
-				}
-			}
-
-			if len(options) == 1 {
-				continue
-			}
-
-			selected := selector.FzfSelect(strings.Join(options, "\n"), []string{
-				"--prompt", "> ",
-				"--style", "minimal",
-				"--layout", "reverse",
-				"--info", "inline-right",
-				"--margin", "11%,6.5%",
-				"--highlight-line",
-			}, cfg.SketchDir, nil)
-
-			if selected == "" || selected == back {
-				continue
-			}
-
-			for _, c := range available {
-				if selected == c.label {
-					openFolder(c.path)
-					break
-				}
-			}
+		case "output":
+			OutputSelected(cfg)
 			continue
 
 		case "config":
@@ -712,17 +666,4 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 			os.Exit(0)
 		}
 	}
-}
-
-func openFolder(path string) {
-	var cmd *exec.Cmd
-	switch runtime.GOOS {
-	case "windows":
-		cmd = exec.Command("explorer", path)
-	case "darwin":
-		cmd = exec.Command("open", path)
-	default:
-		cmd = exec.Command("xdg-open", path)
-	}
-	_ = cmd.Start()
 }
