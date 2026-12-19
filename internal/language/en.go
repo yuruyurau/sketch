@@ -5,6 +5,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"mode.today":  "today : Open today's sketch",
 	"mode.fuzzy":  "fuzzy : Fuzzy search in contents",
 	"mode.rg":     "rg    : Ripgrep search in contents",
+	"mode.ast":    "ast   : p5.js structural search",
 	"mode.file":   "file  : Search by filename",
 	"mode.add":    "add   : Create a sketch",
 	"mode.record": "record: Record",

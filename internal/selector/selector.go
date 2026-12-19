@@ -2,6 +2,8 @@ package selector
 
 import (
 	"bufio"
+	"bytes"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
@@ -349,6 +351,138 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		return "", "", ""
 	}
 	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
+}
+
+func SelectByAstGrep(sketchDir string) (string, string, string) {
+	back := language.T("selector.back")
+
+	type pattern struct {
+		kind string
+		pat  string
+	}
+
+	patterns := []pattern{
+		// functions
+		{"fnc", "function $NAME($$PARAMS) { $$BODY }"},
+		{"fnc", "const $NAME = ($$PARAMS) => { $$BODY }"},
+		{"fnc", "const $NAME = ($$PARAMS) => $EXPR"},
+		{"fnc", "$NAME($$PARAMS) { $$BODY }"},
+		{"fnc", "class $CLASS { $NAME($$PARAMS) { $$BODY } }"},
+		{"fnc", "async function $NAME($$PARAMS) { $$BODY }"},
+		{"fnc", "const $NAME = async ($$PARAMS) => { $$BODY }"},
+
+		// exports
+		{"exp", "export { $$SYMBOLS }"},
+		{"exp", "export default function $NAME($$) { $$ }"},
+		{"exp", "export default $VALUE"},
+		{"exp", "export const $NAME = $VALUE"},
+		{"exp", "export function $NAME($$) { $$ }"},
+		{"exp", "export class $NAME { $$ }"},
+		{"exp", "export { $$SYMBOLS } from $MODULE"},
+		{"exp", "export * from $MODULE"},
+		{"exp", "export type $TYPE = $DEF"},
+		{"exp", "export interface $INTERFACE { $$ }"},
+
+		// colors
+		{"col", "background($$$)"},
+		{"col", "fill($$$)"},
+		{"col", "stroke($$$)"},
+		{"col", "color($$$)"},
+		{"col", "colorMode($$$)"},
+
+		// events
+		{"evt", "function mousePressed($$$) { $$$ }"},
+		{"evt", "function mouseClicked($$$) { $$$ }"},
+		{"evt", "function mouseMoved($$$) { $$$ }"},
+		{"evt", "function keyPressed($$$) { $$$ }"},
+		{"evt", "function keyReleased($$$) { $$$ }"},
+	}
+
+	var lines []string
+	lines = append(lines, back)
+
+	type sgMatch struct {
+		Text  string `json:"text"`
+		File  string `json:"file"`
+		Range struct {
+			Start struct {
+				Line int `json:"line"`
+			} `json:"start"`
+		} `json:"range"`
+		MetaVariables struct {
+			Single map[string]struct {
+				Text string `json:"text"`
+			} `json:"single"`
+		} `json:"metaVariables"`
+	}
+
+	for _, p := range patterns {
+		cmd := exec.Command("ast-grep", "-p", p.pat, "--lang", "js", "--json=stream")
+		cmd.Dir = sketchDir
+		out, err := cmd.Output()
+		if err != nil || len(out) == 0 {
+			continue
+		}
+
+		scanner := bufio.NewScanner(bytes.NewReader(out))
+		for scanner.Scan() {
+			var m sgMatch
+			if err := json.Unmarshal(scanner.Bytes(), &m); err != nil {
+				continue
+			}
+
+			display := m.Text
+			if p.kind == "fnc" || p.kind == "exp" {
+				if name, ok := m.MetaVariables.Single["NAME"]; ok && name.Text != "" {
+					display = name.Text
+				} else if name, ok := m.MetaVariables.Single["CLASS"]; ok && name.Text != "" {
+					display = name.Text
+				} else if name, ok := m.MetaVariables.Single["TYPE"]; ok && name.Text != "" {
+					display = name.Text
+				} else if name, ok := m.MetaVariables.Single["INTERFACE"]; ok && name.Text != "" {
+					display = name.Text
+				}
+				if display == m.Text && len(display) > 50 {
+					display = display[:47] + "..."
+				}
+			}
+
+			line := fmt.Sprintf("[%s] %-34s :%s:%d", p.kind, display, m.File, m.Range.Start.Line+1)
+			lines = append(lines, line)
+		}
+	}
+
+	input := strings.Join(lines, "\n")
+
+	fzfArgs := []string{
+		"--ansi",
+		"--style", "minimal",
+		"--prompt", "> ",
+		"--info", "inline-right",
+		"--layout", "reverse",
+		"--margin", "11%,6.5%",
+		"--highlight-line",
+		"--delimiter", ":",
+		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {3} -- {2}",
+		"--preview-window", "hidden,border-none,right,50%,+{3}+3/3",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+		"--cycle",
+		"--no-hscroll",
+	}
+
+	selected := FzfSelect(input, fzfArgs, sketchDir, nil)
+
+	if selected == "" || strings.TrimSpace(selected) == back {
+		return "", "", ""
+	}
+
+	parts := strings.SplitN(selected, ":", 3)
+	if len(parts) < 3 {
+		return "", "", ""
+	}
+
+	file := strings.TrimSpace(parts[1])
+	return filepath.Join(sketchDir, file), parts[2], "1"
 }
 
 func ShowSketchList(sketches []string, sketchDir string) {
