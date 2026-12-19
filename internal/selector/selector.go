@@ -370,6 +370,8 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		{"fnc", "class $CLASS { $NAME($$PARAMS) { $$BODY } }"},
 		{"fnc", "async function $NAME($$PARAMS) { $$BODY }"},
 		{"fnc", "const $NAME = async ($$PARAMS) => { $$BODY }"},
+		{"fnc", "p.$NAME = function($$$) { $$$ }"},
+		{"fnc", "$NAME = function($$$) { $$$ }"},
 
 		// exports
 		{"exp", "export { $$SYMBOLS }"},
@@ -389,13 +391,62 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		{"col", "stroke($$$)"},
 		{"col", "color($$$)"},
 		{"col", "colorMode($$$)"},
+		{"col", "$P.background($$$)"},
+		{"col", "$P.fill($$$)"},
+		{"col", "$P.stroke($$$)"},
+		{"col", "$P.color($$$)"},
+		{"col", "$P.colorMode($$$)"},
 
 		// events
 		{"evt", "function mousePressed($$$) { $$$ }"},
 		{"evt", "function mouseClicked($$$) { $$$ }"},
 		{"evt", "function mouseMoved($$$) { $$$ }"},
+		{"evt", "function mouseDragged($$$) { $$$ }"},
+		{"evt", "function mouseWheel($$$) { $$$ }"},
 		{"evt", "function keyPressed($$$) { $$$ }"},
 		{"evt", "function keyReleased($$$) { $$$ }"},
+		{"evt", "function touchStarted($$$) { $$$ }"},
+		{"evt", "function touchMoved($$$) { $$$ }"},
+		{"evt", "function doubleClicked($$$) { $$$ }"},
+
+		{"evt", "$P.mousePressed = $$$"},
+		{"evt", "$P.mouseClicked = $$$"},
+		{"evt", "$P.mouseMoved = $$$"},
+		{"evt", "$P.mouseDragged = $$$"},
+		{"evt", "$P.mouseWheel = $$$"},
+		{"evt", "$P.keyPressed = $$$"},
+		{"evt", "$P.keyReleased = $$$"},
+		{"evt", "$P.touchStarted = $$$"},
+		{"evt", "$P.touchMoved = $$$"},
+		{"evt", "$P.doubleClicked = $$$"},
+
+		// {"evt", "$TARGET.addEventListener($EVENT, $$$)"},
+		// {"evt", "requestAnimationFrame($$$)"},
+		// {"evt", "setInterval($$$)"},
+
+		// graphics / shader
+		{"shd", "createShader($$$)"},
+		{"shd", "loadShader($$$)"},
+		{"shd", "shader($SHADER)"},
+
+		// {"gfx", "createCanvas($$$)"},
+		// {"gfx", "createGraphics($$$)"},
+		// {"gfx", "$P.createCanvas($$$)"},
+		// {"gfx", "$P.createGraphics($$$)"},
+
+		// classes
+		{"cls", "class $NAME { $$$ }"},
+		{"cls", "class $NAME extends $BASE { $$$ }"},
+
+		// media / assets
+		{"ast", "loadImage($$$)"},
+		{"ast", "loadFont($$$)"},
+		{"ast", "loadSound($$$)"},
+		{"ast", "$P.loadImage($$$)"},
+		{"ast", "$P.loadFont($$$)"},
+		{"ast", "$P.loadSound($$$)"},
+
+		{"ins", "new p5($$$)"},
 	}
 
 	var lines []string
