@@ -11,6 +11,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"mode.record": "record: 録画する",
 	"mode.build":  "build : ビルドする",
 	"mode.sheet":  "sheet : コンタクトシートを作る",
+	"mode.open":   "open  : フォルダを開く",
 	"mode.config": "config: 設定ファイルを開く",
 	"mode.quit":   "quit  : バイバイ",
 
@@ -208,6 +209,11 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"build.p5.local.notfound":     "p5Source=local ですが p5LocalPath が見つかりません: %s",
 	"build.p5.copy.failed":        "p5.min.js のコピーに失敗しました: %v",
 	"build.p5.auto.unavailable":   "p5Source=auto ですが CDN もローカルの p5 も利用できません",
+
+	// open
+	"open.record": "record: フォルダを開く",
+	"open.build":  "build : フォルダを開く",
+	"open.sheet":  "sheet : フォルダを開く",
 
 	// server
 	"server.notfound":              "見つかりません: %s",

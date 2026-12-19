@@ -11,6 +11,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"mode.record": "record: Record",
 	"mode.build":  "build : Build",
 	"mode.sheet":  "sheet : Create contact sheet",
+	"mode.open":   "open  : Open output folders",
 	"mode.config": "config: Open config.json",
 	"mode.quit":   "quit  : Bye",
 
@@ -208,6 +209,11 @@ var En = cloneAndOverride(Default, map[string]string{
 	"build.p5.local.notfound":     "p5Source=local but p5LocalPath not found: %s",
 	"build.p5.copy.failed":        "failed to copy p5.min.js: %v",
 	"build.p5.auto.unavailable":   "p5Source=auto but neither CDN nor local p5 is available",
+
+	// open
+	"open.record": "record: Open folder",
+	"open.build":  "build : Open folder",
+	"open.sheet":  "sheet : Open folder",
 
 	// server
 	"server.notfound":              "not found: %s",
