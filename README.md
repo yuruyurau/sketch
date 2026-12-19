@@ -68,6 +68,7 @@ mv sketch /usr/local/bin/
 | [fzf](https://github.com/junegunn/fzf)                                                            | Mode selection & filtering | Interactive filtering                            |
 | [fd](https://github.com/sharkdp/fd)                                                               | File listing               | For `file` mode                                  |
 | [ripgrep](https://github.com/BurntSushi/ripgrep)                                                  | Content line listing       | For `fuzzy` / `rg` modes                         |
+| [ast-grep](https://ast-grep.github.io/)                                                           | Structural search          | For `ast` mode                                   |
 | [bat](https://github.com/sharkdp/bat)                                                             | Preview                    | For fzf preview                                  |
 | Browser                                                                                           | Preview                    | Any modern browser                               |
 | Editor                                                                                            | Editing                    | One of the supported editors (default is `nvim`) |
@@ -124,11 +125,13 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | today  | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if missing. |
 | fuzzy  | Fuzzy search in sketch contents (jumps to line)                                 |
 | rg     | Ripgrep search in sketch contents (jumps to line and column)                    |
+| ast    | p5.js structural search with ast-grep (functions, colors, events, etc.)         |
 | file   | Search by filename                                                              |
 | add    | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                     |
 | record | Record a sketch (requires ffmpeg)                                               |
 | build  | Bundle into static HTML (Bun required for `.mod.js`)                            |
 | sheet  | Create a contact sheet (requires ImageMagick)                                   |
+| output | Open record / build / sheet outputs (files or folders)                          |
 | config | Open config.json                                                                |
 
 See [docs/modes.md](docs/modes.md) for details.
@@ -279,7 +282,7 @@ See [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE
 ```
 sketch
 ├── Interactive mode (fzf)
-│   ├── today / add / file / fuzzy / rg
+│   ├── today / add / file / fuzzy / rg / ast
 │   │   └── Select file → start server → open editor
 │   ├── record
 │   │   └── Select file(s) + options → start recording server → chromedp + ffmpeg
@@ -287,6 +290,8 @@ sketch
 │   │   └── Select file + options → bundle with Bun → write static HTML
 │   ├── sheet
 │   │   └── Select sketch(es) + frames → capture → ImageMagick contact sheet
+│   ├── output
+│   │   └── Select record / build / sheet output(s) → open file or folder
 │   └── config
 │       └── Open config.json
 │

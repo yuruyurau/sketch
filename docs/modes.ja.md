@@ -59,6 +59,33 @@ back    : モード選択に戻る
 - `.ignore` / `.gitignore` に書かれたスケッチは除外されます
 - file 検索の並び順は config の `fzfSort` で指定できます（`mtime-` が新しい順など）。未指定 / `""` / `"default"` は `fd` の出力順です。
 
+## ast
+
+[ast-grep](https://ast-grep.github.io/) を使った p5.js スケッチの構造検索。
+
+`ast-grep` が PATH に必要です。
+
+よく使う p5.js / JavaScript のパターンを検索し、該当ファイルの行にジャンプします。
+
+### パターンの種類
+
+| 種類  | 説明         | 例                                                                                            |
+| ----- | ------------ | --------------------------------------------------------------------------------------------- |
+| `fnc` | 関数         | `function foo()`, アロー関数, メソッド, `p.draw = function`                                   |
+| `exp` | export       | `export function`, `export const`, `export default`                                           |
+| `col` | 色           | `background()`, `fill()`, `stroke()`, `color()`, `colorMode()`（`p.` 付きも含む）             |
+| `evt` | イベント     | `mousePressed`, `keyPressed`, `mouseWheel`, `touchStarted` など（関数定義と `p.` 代入の両方） |
+| `shd` | シェーダ     | `createShader()`, `loadShader()`, `shader()`                                                  |
+| `cls` | クラス       | `class Foo`, `class Foo extends Bar`                                                          |
+| `ast` | アセット     | `loadImage()`, `loadFont()`, `loadSound()`（`p.` 付きも含む）                                 |
+| `ins` | インスタンス | `new p5()`                                                                                    |
+
+- 結果は `[種類] 名前 :ファイル:行` の形式で表示
+- 関数と export は可能な限り関数名/クラス名を表示
+- プレビュー: Ctrl+T でトグル（bat、該当行をハイライト）
+- 該当行でエディタを開く
+- 最初の項目は `back:`（選択するか Esc でモード選択に戻る）
+
 ## add
 
 新しいスケッチを作成（または既存を開く）。
@@ -188,6 +215,16 @@ sketch build --inline-p5 --outdir ./public path/to/sketch.js
 - `columns` が空の場合 → 自動で正方形に近いレイアウト
 - `geometry` は ImageMagick の `-geometry` 形式
 - 一部失敗しても可能な限りシートを作成（最後に成功枚数を表示）
+
+## output
+
+録画した動画、ビルドした HTML、コンタクトシート（またはそのフォルダ）を開く。
+
+- `record:` / `build:` / `sheet:` のフォルダ項目と、個別の出力ファイルを表示
+- 複数選択可能
+- フォルダ項目を選ぶと対応するディレクトリを開く
+- ファイルを選ぶとシステムのデフォルトアプリで開く
+- 最初の項目は `back:`（選択するか Esc でモード選択に戻る）
 
 ## config
 

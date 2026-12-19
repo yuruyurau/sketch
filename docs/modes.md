@@ -59,6 +59,33 @@ See [frag.md](frag.md) and [vert.md](vert.md) for details on shader modes.
 - Sketches listed in `.ignore` / `.gitignore` are excluded
 - File search order can be set with `fzfSort` in config (`mtime-` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.
 
+## ast
+
+Structural search for p5.js sketches using [ast-grep](https://ast-grep.github.io/).
+
+Requires `ast-grep` in PATH.
+
+Searches for common p5.js / JavaScript patterns and opens the matching file at the line.
+
+### Pattern categories
+
+| Kind  | Description | Examples                                                                                   |
+| ----- | ----------- | ------------------------------------------------------------------------------------------ |
+| `fnc` | Functions   | `function foo()`, arrow functions, methods, `p.draw = function`                            |
+| `exp` | Exports     | `export function`, `export const`, `export default`                                        |
+| `col` | Colors      | `background()`, `fill()`, `stroke()`, `color()`, `colorMode()` (and `p.` versions)         |
+| `evt` | Events      | `mousePressed`, `keyPressed`, `mouseWheel`, `touchStarted`, etc. (function and `p.` forms) |
+| `shd` | Shaders     | `createShader()`, `loadShader()`, `shader()`                                               |
+| `cls` | Classes     | `class Foo`, `class Foo extends Bar`                                                       |
+| `ast` | Assets      | `loadImage()`, `loadFont()`, `loadSound()` (and `p.` versions)                             |
+| `ins` | Instance    | `new p5()`                                                                                 |
+
+- Results are shown as `[kind] name :file:line`
+- For functions and exports, the function/class name is preferred as the display text
+- Preview: Ctrl+T to toggle (bat, highlights the matching line)
+- Opens the editor at the matching line
+- First option is `back:` (select it or press Esc to return to mode selection)
+
 ## add
 
 Creates (or opens) a sketch.
@@ -188,6 +215,16 @@ Other notes:
 - Empty `columns` → automatic near-square grid
 - `geometry` uses ImageMagick’s `-geometry` format
 - Partial failures still produce a sheet (summary shown at the end)
+
+## output
+
+Open recorded videos, built HTML, or contact sheets (or their containing folders).
+
+- Shows `record:`, `build:`, `sheet:` folder entries and individual output files
+- Multi-select supported
+- Selecting a folder entry opens the corresponding directory
+- Selecting a file opens it with the system default application
+- First option is `back:` (select it or press Esc to return to mode selection)
 
 ## config
 

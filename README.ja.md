@@ -68,6 +68,7 @@ mv sketch /usr/local/bin/
 | [fzf](https://github.com/junegunn/fzf)                                                                | モード選択・絞り込み | インタラクティブな絞り込み                    |
 | [fd](https://github.com/sharkdp/fd)                                                                   | ファイル一覧取得     | `file` モード用                               |
 | [ripgrep](https://github.com/BurntSushi/ripgrep)                                                      | 内容の行一覧取得     | `fuzzy` / `rg` モード用                       |
+| [ast-grep](https://ast-grep.github.io/)                                                               | 構造検索             | `ast` モード用                                |
 | [bat](https://github.com/sharkdp/bat)                                                                 | プレビュー           | fzf の preview 用                             |
 | ブラウザ                                                                                              | プレビュー           | 任意のモダンブラウザ                          |
 | エディタ                                                                                              | 編集                 | 対応エディタのいずれか（デフォルトは `nvim`） |
@@ -98,6 +99,7 @@ mv sketch /usr/local/bin/
 
 - ffmpeg: `brew install ffmpeg` / `scoop install ffmpeg` / `winget install Gyan.FFmpeg`
 - Bun: https://bun.sh
+  | ast | p5.js の構造検索（ast-grep。関数・色・イベントなど） |
 - ImageMagick: `brew install imagemagick` / `scoop install imagemagick` / `winget install ImageMagick.ImageMagick`
 
 </details>
@@ -125,10 +127,12 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | fuzzy  | スケッチ内容をあいまい検索（行にジャンプ）                                  |
 | rg     | スケッチ内容をripgrep検索（行と列にジャンプ）                               |
 | file   | ファイル名で検索                                                            |
+| ast    | p5.js の構造検索（ast-grep。関数・色・イベントなど）                        |
 | add    | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
 | record | スケッチを録画（ffmpeg が必要）                                             |
 | build  | 静的 HTML にバンドル（`.mod.js` は Bun が必要）                             |
 | sheet  | コンタクトシートを作成（ImageMagick が必要）                                |
+| output | record / build / sheet の出力を開く（ファイルまたはフォルダ）               |
 | config | config.json を開く                                                          |
 
 詳細は [docs/modes.ja.md](docs/modes.ja.md) を参照。
@@ -280,7 +284,7 @@ fzf はデフォルトで拡張検索モードです。スペース区切りは 
 ```
 sketch
 ├── Interactive mode (fzf)
-│   ├── today / add / file / fuzzy / rg
+│   ├── today / add / file / fuzzy / rg / ast
 │   │   └── Select file → start server → open editor
 │   ├── record
 │   │   └── Select file(s) + options → start recording server → chromedp + ffmpeg
@@ -288,6 +292,8 @@ sketch
 │   │   └── Select file + options → bundle with Bun → write static HTML
 │   ├── sheet
 │   │   └── Select sketch(es) + frames → capture → ImageMagick contact sheet
+│   ├── output
+│   │   └── Select record / build / sheet output(s) → open file or folder
 │   └── config
 │       └── Open config.json
 │
