@@ -317,6 +317,10 @@ sketch
 
 ## Related
 
+- [wincols](https://github.com/yuruyurau/wincols)
+
+  Windows で vifm のレイアウト崩れ対策 (`sketch --watch` の実行後など)。
+
 - [vid_encode.nu](https://gist.github.com/yuruyurau/e56e2f9bbd9e0a74d7000eabc4975810)  
   creative coding向けの動画encodeスクリプト。  
   X / YouTube用に高品質で書き出せます。  

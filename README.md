@@ -316,6 +316,10 @@ sketch
 
 ## Related
 
+- [wincols](https://github.com/yuruyurau/wincols)
+
+  Fixes vifm layout on Windows (such as after `sketch --watch`).
+
 - [vid_encode.nu](https://gist.github.com/yuruyurau/e56e2f9bbd9e0a74d7000eabc4975810)  
   A video encoding script for creative coding.  
   High-quality output for X / YouTube.  
