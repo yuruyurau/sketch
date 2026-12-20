@@ -119,6 +119,8 @@ func SelectFile(sketchDir, fzfSort string) string {
 		"--hidden",
 		"--follow",
 		"--exclude", ".git",
+		"--exclude", ".ignore",
+		"--exclude", ".gitignore",
 		"--no-require-git",
 	}
 	args = append(args, ".")
@@ -168,6 +170,7 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 		"--follow",
 		"--exclude", ".git",
 		"--exclude", ".ignore",
+		"--exclude", ".gitignore",
 		"--no-require-git",
 		".",
 	}
@@ -239,12 +242,13 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 			"--no-require-git",
 			"--max-columns=300",
 			"--max-columns-preview",
-			"--glob", "*.js",
-			"--glob", "*.frag",
-			"--glob", "*.vert",
+			"--type-add", "sketch:*.{js,frag,vert}",
+			"--type", "sketch",
 			"--glob", "!.git/**",
 			"--glob", "!.ignore",
 			"--glob", "!**/.ignore",
+			"--glob", "!.gitignore",
+			"--glob", "!**/.gitignore",
 			"",
 		}
 
@@ -285,7 +289,7 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 
 	// 2. rg モード
 	colorOpts := "--color=always --colors path:none --colors match:fg:6 --colors match:style:bold"
-	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --glob "*.js" --glob "*.frag" --glob "*.vert" --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore"`
+	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --type-add sketch:*.{js,frag,vert} --type sketch --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore" --glob "!.gitignore" --glob "!**/.gitignore"`
 
 	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
 	rgQuery := fmt.Sprintf(`rg --vimgrep %s %s -- {q}`, colorOpts, baseOpts)
@@ -478,7 +482,16 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 	for i, p := range patterns {
 		sp.Update(fmt.Sprintf("scanning [%s] (%d/%d)...", p.kind, i+1, len(patterns)))
 
-		cmd := exec.Command("ast-grep", "-p", p.pat, "--lang", "js", "--json=stream")
+		cmd := exec.Command("ast-grep",
+			"-p", p.pat,
+			"--lang", "js",
+			"--json=stream",
+			"--globs", "!**/.git/**",
+			"--globs", "!.ignore",
+			"--globs", "!**/.ignore",
+			"--globs", "!.gitignore",
+			"--globs", "!**/.gitignore",
+		)
 		cmd.Dir = sketchDir
 		out, err := cmd.Output()
 		if err != nil || len(out) == 0 {
