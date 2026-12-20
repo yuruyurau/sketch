@@ -16,6 +16,7 @@ import (
 
 	"github.com/yuruyurau/sketch/internal/config"
 	"github.com/yuruyurau/sketch/internal/language"
+	"github.com/yuruyurau/sketch/internal/util"
 )
 
 func Prompt(msg string) string {
@@ -467,7 +468,13 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		} `json:"metaVariables"`
 	}
 
-	for _, p := range patterns {
+	sp := util.NewSpinner("scanning sketches...")
+	sp.Start()
+	defer sp.Stop()
+
+	for i, p := range patterns {
+		sp.Update(fmt.Sprintf("scanning [%s] (%d/%d)...", p.kind, i+1, len(patterns)))
+
 		cmd := exec.Command("ast-grep", "-p", p.pat, "--lang", "js", "--json=stream")
 		cmd.Dir = sketchDir
 		out, err := cmd.Output()
@@ -502,6 +509,8 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 			lines = append(lines, line)
 		}
 	}
+
+	sp.Stop()
 
 	input := strings.Join(lines, "\n")
 
