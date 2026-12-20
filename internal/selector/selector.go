@@ -239,6 +239,9 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 			"--no-require-git",
 			"--max-columns=300",
 			"--max-columns-preview",
+			"--glob", "*.js",
+			"--glob", "*.frag",
+			"--glob", "*.vert",
 			"--glob", "!.git/**",
 			"--glob", "!.ignore",
 			"--glob", "!**/.ignore",
@@ -282,7 +285,7 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 
 	// 2. rg モード
 	colorOpts := "--color=always --colors path:none --colors match:fg:6 --colors match:style:bold"
-	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore"`
+	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --glob "*.js" --glob "*.frag" --glob "*.vert" --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore"`
 
 	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
 	rgQuery := fmt.Sprintf(`rg --vimgrep %s %s -- {q}`, colorOpts, baseOpts)
