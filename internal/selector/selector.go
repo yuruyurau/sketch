@@ -36,9 +36,13 @@ func FzfSelect(input string, extraArgs []string, dir string, env []string) strin
 	if dir != "" {
 		cmd.Dir = dir
 	}
+
 	if input != "" {
 		cmd.Stdin = strings.NewReader(input)
+	} else {
+		cmd.Stdin = os.Stdin
 	}
+
 	cmd.Stderr = os.Stderr
 
 	if len(env) > 0 {
@@ -59,10 +63,10 @@ func FzfSelect(input string, extraArgs []string, dir string, env []string) strin
 		return ""
 	}
 
-	raw := strings.TrimRight(string(out), "\n")
+	raw := strings.TrimRight(string(out), "\r\n")
 	lines := strings.SplitN(raw, "\n", 2)
 
-	if len(lines) > 0 && lines[0] == "ctrl-q" {
+	if len(lines) > 0 && strings.TrimSpace(lines[0]) == "ctrl-q" {
 		os.Exit(0)
 	}
 
@@ -116,6 +120,7 @@ func SelectFile(sketchDir, fzfSort string) string {
 		"--extension", "js",
 		"--extension", "frag",
 		"--extension", "vert",
+		"--path-separator", "/",
 		"--hidden",
 		"--follow",
 		"--exclude", ".git",
@@ -166,6 +171,7 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 		"--extension", "js",
 		"--extension", "frag",
 		"--extension", "vert",
+		"--path-separator", "/",
 		"--hidden",
 		"--follow",
 		"--exclude", ".git",
@@ -296,23 +302,23 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 
 	var startBind, changeBind, toggleBind string
 	if runtime.GOOS == "windows" {
-		emptyCmd := fmt.Sprintf(`(chcp 65001 > nul & echo %s & %s) || ver > nul`, back, rgEmpty)
 
-		emptyEsc := fmt.Sprintf(`(chcp 65001 ^> nul ^& echo %s ^& %s^) ^|^| ver ^> nul`, back, rgEmpty)
-		queryEsc := fmt.Sprintf(`(chcp 65001 ^> nul ^& echo %s ^& %s^) ^|^| ver ^> nul`, back, rgQuery)
+		emptyCmd := fmt.Sprintf(`(echo %s & %s) || ver > nul`, back, rgEmpty)
+
+		emptyEsc := fmt.Sprintf(`(echo %s ^& %s^) ^|^| ver ^> nul`, back, rgEmpty)
+		queryEsc := fmt.Sprintf(`(echo %s ^& %s^) ^|^| ver ^> nul`, back, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^))`, emptyEsc)
-		// toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+change-header(:: ^<ctrl-g^> to fuzzy^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^)+change-header(:: ^<ctrl-g^> to ripgrep^))`, emptyEsc)
+
 	} else {
-		emptyCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, rgEmpty)
-		queryCmd := fmt.Sprintf(`{ printf '%%s\n' %q; %s; } || true`, back, rgQuery)
+		emptyCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgEmpty)
+		queryCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )'; fi`, emptyCmd)
-		// toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+change-header(:: <ctrl-g> to fuzzy)+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )+change-header(:: <ctrl-g> to ripgrep)'; fi`, emptyCmd)
 	}
 
 	fzfArgs := []string{
@@ -321,7 +327,6 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		"--style", "minimal",
 		"--prompt", "> ",
 		"--info", "inline-right",
-		// "--header", ":: <ctrl-g> to fuzzy",
 		"--delimiter", ":",
 		"--nth", "4..",
 		"--layout", "reverse",
@@ -338,15 +343,19 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 	}
 
 	var fzfEnv []string
-	if runtime.GOOS == "windows" {
-		for _, e := range os.Environ() {
-			if !strings.HasPrefix(e, "SHELL=") {
-				fzfEnv = append(fzfEnv, e)
-			}
+	for _, e := range os.Environ() {
+		if runtime.GOOS == "windows" && strings.HasPrefix(e, "SHELL=") {
+			continue
 		}
-		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
-		_ = exec.Command("cmd", "/c", "chcp 65001 > nul").Run()
+		if strings.HasPrefix(e, "FZF_BACK_LABEL=") {
+			continue
+		}
+		fzfEnv = append(fzfEnv, e)
 	}
+	if runtime.GOOS == "windows" {
+		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
+	}
+	fzfEnv = append(fzfEnv, "FZF_BACK_LABEL="+back)
 
 	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
 
@@ -611,7 +620,7 @@ func SelectOutput(cfg config.Config) []struct {
 		"--no-hscroll",
 	}, cfg.SketchDir, nil)
 
-	if selected == "" || selected == back {
+	if strings.TrimSpace(selected) == "" || strings.TrimSpace(selected) == back {
 		return nil
 	}
 
@@ -621,7 +630,7 @@ func SelectOutput(cfg config.Config) []struct {
 	}
 	for line := range strings.SplitSeq(selected, "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" {
+		if line == "" || line == back {
 			continue
 		}
 
