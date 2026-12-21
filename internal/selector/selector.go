@@ -302,16 +302,14 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 
 	var startBind, changeBind, toggleBind string
 	if runtime.GOOS == "windows" {
+		emptyCmd := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% & %s) || ver > nul`, rgEmpty)
 
-		emptyCmd := fmt.Sprintf(`(echo %s & %s) || ver > nul`, back, rgEmpty)
-
-		emptyEsc := fmt.Sprintf(`(echo %s ^& %s^) ^|^| ver ^> nul`, back, rgEmpty)
-		queryEsc := fmt.Sprintf(`(echo %s ^& %s^) ^|^| ver ^> nul`, back, rgQuery)
+		emptyEsc := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% ^& %s^) ^|^| ver ^> nul`, rgEmpty)
+		queryEsc := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% ^& %s^) ^|^| ver ^> nul`, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^))`, emptyEsc)
-
 	} else {
 		emptyCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgEmpty)
 		queryCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgQuery)
@@ -356,6 +354,9 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
 	}
 	fzfEnv = append(fzfEnv, "FZF_BACK_LABEL="+back)
+
+	restoreCP := ensureUTF8Console()
+	defer restoreCP()
 
 	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
 
