@@ -1,6 +1,7 @@
 package interactive
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -18,7 +19,7 @@ func OutputSelected(cfg config.Config) {
 		}
 		for _, item := range items {
 			if item.IsDir {
-				openFolder(item.Path)
+				openFolder(cfg, item.Path)
 			} else {
 				openFile(cfg, item.Path)
 			}
@@ -26,7 +27,36 @@ func OutputSelected(cfg config.Config) {
 	}
 }
 
-func openFolder(path string) {
+func openFolder(cfg config.Config, path string) {
+	filer := strings.TrimSpace(cfg.Filer)
+	if filer == "" || strings.EqualFold(filer, "default") {
+		openFolderDefault(path)
+		return
+	}
+
+	if isTUIFiler(filer) {
+		cmd := exec.Command(filer, path)
+		cmd.Stdin = os.Stdin
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+		_ = cmd.Run()
+		return
+	}
+
+	cmd := exec.Command(filer, path)
+	_ = cmd.Start()
+}
+
+func isTUIFiler(name string) bool {
+	base := strings.ToLower(filepath.Base(name))
+	switch base {
+	case "yazi", "spf", "ranger", "nnn", "lf", "vifm", "broot", "mc":
+		return true
+	}
+	return false
+}
+
+func openFolderDefault(path string) {
 	var cmd *exec.Cmd
 	switch runtime.GOOS {
 	case "windows":
