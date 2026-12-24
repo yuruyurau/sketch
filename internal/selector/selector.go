@@ -12,6 +12,8 @@ import (
 	"runtime"
 	"sort"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/yuruyurau/sketch/internal/config"
@@ -415,6 +417,12 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		{"col", "$P.color($$$)"},
 		{"col", "$P.colorMode($$$)"},
 
+		// graphics
+		// {"gfx", "createCanvas($$$)"},
+		{"gfx", "createGraphics($$$)"},
+		// {"gfx", "$P.createCanvas($$$)"},
+		{"gfx", "$P.createGraphics($$$)"},
+
 		// events
 		{"evt", "function mousePressed($$$) { $$$ }"},
 		{"evt", "function mouseClicked($$$) { $$$ }"},
@@ -438,19 +446,10 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		{"evt", "$P.touchMoved = $$$"},
 		{"evt", "$P.doubleClicked = $$$"},
 
-		// {"evt", "$TARGET.addEventListener($EVENT, $$$)"},
-		// {"evt", "requestAnimationFrame($$$)"},
-		// {"evt", "setInterval($$$)"},
-
 		// graphics / shader
 		{"shd", "createShader($$$)"},
 		{"shd", "loadShader($$$)"},
 		{"shd", "shader($SHADER)"},
-
-		// {"gfx", "createCanvas($$$)"},
-		// {"gfx", "createGraphics($$$)"},
-		// {"gfx", "$P.createCanvas($$$)"},
-		// {"gfx", "$P.createGraphics($$$)"},
 
 		// classes
 		{"cls", "class $NAME { $$$ }"},
@@ -467,9 +466,6 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		{"ins", "new p5($$$)"},
 	}
 
-	var lines []string
-	lines = append(lines, back)
-
 	type sgMatch struct {
 		Text  string `json:"text"`
 		File  string `json:"file"`
@@ -485,57 +481,79 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 		} `json:"metaVariables"`
 	}
 
+	var (
+		mu    sync.Mutex
+		lines = []string{back}
+		wg    sync.WaitGroup
+		sem   = make(chan struct{}, runtime.NumCPU())
+		done  atomic.Int32
+	)
+
 	sp := util.NewSpinner("scanning sketches...")
 	sp.Start()
 	defer sp.Stop()
 
 	for i, p := range patterns {
-		sp.Update(fmt.Sprintf("scanning [%s] (%d/%d)...", p.kind, i+1, len(patterns)))
+		wg.Add(1)
+		go func(i int, p pattern) {
+			defer wg.Done()
+			sem <- struct{}{}
+			defer func() { <-sem }()
 
-		cmd := exec.Command("ast-grep",
-			"-p", p.pat,
-			"--lang", "js",
-			"--json=stream",
-			"--globs", "!**/.git/**",
-			"--globs", "!.ignore",
-			"--globs", "!**/.ignore",
-			"--globs", "!.gitignore",
-			"--globs", "!**/.gitignore",
-		)
-		cmd.Dir = sketchDir
-		out, err := cmd.Output()
-		if err != nil || len(out) == 0 {
-			continue
-		}
-
-		scanner := bufio.NewScanner(bytes.NewReader(out))
-		for scanner.Scan() {
-			var m sgMatch
-			if err := json.Unmarshal(scanner.Bytes(), &m); err != nil {
-				continue
+			cmd := exec.Command("ast-grep",
+				"-p", p.pat,
+				"--lang", "js",
+				"--json=stream",
+				"--globs", "!**/.git/**",
+				"--globs", "!.ignore",
+				"--globs", "!**/.ignore",
+				"--globs", "!.gitignore",
+				"--globs", "!**/.gitignore",
+			)
+			cmd.Dir = sketchDir
+			out, err := cmd.Output()
+			if err != nil || len(out) == 0 {
+				done.Add(1)
+				sp.Update(fmt.Sprintf("scanning (%d/%d)...", done.Load(), len(patterns)))
+				return
 			}
 
-			display := m.Text
-			if p.kind == "fnc" || p.kind == "exp" {
-				if name, ok := m.MetaVariables.Single["NAME"]; ok && name.Text != "" {
-					display = name.Text
-				} else if name, ok := m.MetaVariables.Single["CLASS"]; ok && name.Text != "" {
-					display = name.Text
-				} else if name, ok := m.MetaVariables.Single["TYPE"]; ok && name.Text != "" {
-					display = name.Text
-				} else if name, ok := m.MetaVariables.Single["INTERFACE"]; ok && name.Text != "" {
-					display = name.Text
+			scanner := bufio.NewScanner(bytes.NewReader(out))
+			var local []string
+			for scanner.Scan() {
+				var m sgMatch
+				if err := json.Unmarshal(scanner.Bytes(), &m); err != nil {
+					continue
 				}
-				if display == m.Text && len(display) > 50 {
-					display = display[:47] + "..."
+
+				display := m.Text
+				if p.kind == "fnc" || p.kind == "exp" {
+					if name, ok := m.MetaVariables.Single["NAME"]; ok && name.Text != "" {
+						display = name.Text
+					} else if name, ok := m.MetaVariables.Single["CLASS"]; ok && name.Text != "" {
+						display = name.Text
+					} else if name, ok := m.MetaVariables.Single["TYPE"]; ok && name.Text != "" {
+						display = name.Text
+					} else if name, ok := m.MetaVariables.Single["INTERFACE"]; ok && name.Text != "" {
+						display = name.Text
+					}
+					if display == m.Text && len(display) > 50 {
+						display = display[:47] + "..."
+					}
 				}
+
+				local = append(local, fmt.Sprintf("[%s] %-34s :%s:%d", p.kind, display, m.File, m.Range.Start.Line+1))
 			}
 
-			line := fmt.Sprintf("[%s] %-34s :%s:%d", p.kind, display, m.File, m.Range.Start.Line+1)
-			lines = append(lines, line)
-		}
+			mu.Lock()
+			lines = append(lines, local...)
+			mu.Unlock()
+
+			done.Add(1)
+			sp.Update(fmt.Sprintf("scanning (%d/%d)...", done.Load(), len(patterns)))
+		}(i, p)
 	}
-
+	wg.Wait()
 	sp.Stop()
 
 	input := strings.Join(lines, "\n")
