@@ -53,10 +53,10 @@ body, main {
 }
 canvas {
   display: block;
-  width: 100%% !important;
-  height: 100%% !important;
-  max-width: calc(100%% - 40px) !important;
-  max-height: calc(100%% - 40px) !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100%% !important;
+  max-height: 100%% !important;
   object-fit: contain;
 }
 </style>
@@ -93,10 +93,10 @@ body, main {
 }
 canvas {
   display: block;
-  width: 100%% !important;
-  height: 100%% !important;
-  max-width: calc(100%% - 40px) !important;
-  max-height: calc(100%% - 40px) !important;
+  width: auto !important;
+  height: auto !important;
+  max-width: 100%% !important;
+  max-height: 100%% !important;
   object-fit: contain;
 }
 </style>
