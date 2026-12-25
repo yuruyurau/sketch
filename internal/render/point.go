@@ -42,7 +42,7 @@ func PointBuild(p5Content, p5Src, processedVS string, points, sizeW, sizeH int, 
 <link rel="icon" href="data:,">
 <style>
 html, body { margin:0; width:100%%; height:100%%; background:#030303; overflow:hidden; display:flex; justify-content:center; align-items:center; }
-canvas { display:block; width:auto !important; height:auto !important; max-width:100%%; max-height:100%%; }
+canvas { display:block; width:100%% !important; height:100%% !important; max-width:100%% !important; max-height:100%% !important; object-fit:contain; }
 </style>
 %s
 </head>
@@ -314,7 +314,7 @@ func PointServer(p5URL string, sizeW, sizeH int, hasSize bool, processedVS strin
 <link rel="icon" href="data:,">
 <style>
 html, body { margin:0; width:100%%; height:100%%; background:#030303; overflow:hidden; display:flex; justify-content:center; align-items:center; }
-canvas { display:block; width:auto !important; height:auto !important; max-width:100%%; max-height:100%%; }
+canvas { display:block; width:100%% !important; height:100%% !important; max-width:100%% !important; max-height:100%% !important; object-fit:contain; }
 </style>
 <script src="%s"></script>
 </head>

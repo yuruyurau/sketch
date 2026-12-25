@@ -37,10 +37,11 @@ html, body {
 }
 canvas {
   display: block;
-  width: auto !important;
-  height: auto !important;
-  max-width: 100%%;
-  max-height: 100%%;
+  width: 100%% !important;
+  height: 100%% !important;
+  max-width: 100%% !important;
+  max-height: 100%% !important;
+  object-fit: contain;
 }
 </style>
 %s
@@ -125,10 +126,11 @@ html, body {
 }
 canvas {
   display: block;
-  width: auto !important;
-  height: auto !important;
-  max-width: 100%%;
-  max-height: 100%%;
+  width: 100%% !important;
+  height: 100%% !important;
+  max-width: 100%% !important;
+  max-height: 100%% !important;
+  object-fit: contain;
 }
 </style>
 <script src="%s"></script>

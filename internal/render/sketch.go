@@ -53,10 +53,11 @@ body, main {
 }
 canvas {
   display: block;
-  width: auto !important;
-  height: auto !important;
+  width: 100%% !important;
+  height: 100%% !important;
   max-width: 100%% !important;
   max-height: 100%% !important;
+  object-fit: contain;
 }
 </style>
 %s
@@ -92,10 +93,11 @@ body, main {
 }
 canvas {
   display: block;
-  width: auto !important;
-  height: auto !important;
+  width: 100%% !important;
+  height: 100%% !important;
   max-width: 100%% !important;
   max-height: 100%% !important;
+  object-fit: contain;
 }
 </style>
 <script src="%s"></script>
