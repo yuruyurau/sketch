@@ -57,7 +57,6 @@ canvas {
   height: auto !important;
   max-width: 100%% !important;
   max-height: 100%% !important;
-  object-fit: contain;
 }
 </style>
 %s
@@ -97,7 +96,6 @@ canvas {
   height: auto !important;
   max-width: 100%% !important;
   max-height: 100%% !important;
-  object-fit: contain;
 }
 </style>
 <script src="%s"></script>
