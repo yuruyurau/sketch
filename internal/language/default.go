@@ -192,8 +192,7 @@ var Default = map[string]string{
 	"capture.viewport.error":  "viewport: %v",
 
 	// selector
-	"selector.back":        "back: モード選択に戻る",
-	"selector.list.header": "Enter / Esc to return · Ctrl+T to preview",
+	"selector.list.header": "Ctrl+[ · Ctrl+T",
 
 	// build
 	"build.usage":                 "usage: sketch build [options] <file.js|file.mod.js>",

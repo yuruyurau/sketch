@@ -192,8 +192,7 @@ var Ja = cloneAndOverride(Default, map[string]string{
 	"capture.viewport.error":  "viewport: %v",
 
 	// selector
-	"selector.back":        "back: モード選択に戻る",
-	"selector.list.header": "Enter / Esc で戻る · Ctrl+T でプレビュー",
+	"selector.list.header": "Ctrl+[ · Ctrl+T",
 
 	// build
 	"build.usage":                 "使い方: sketch build [options] <file.js|file.mod.js>",

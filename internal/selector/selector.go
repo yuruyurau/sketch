@@ -141,12 +141,14 @@ func SelectFile(sketchDir, fzfSort string) string {
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	sortFiles(sketchDir, lines, fzfSort)
 
-	back := language.T("selector.back")
-	input := back + "\n" + strings.Join(lines, "\n")
+	input := strings.Join(lines, "\n")
 
 	fzfArgs := []string{
 		"--layout", "reverse",
 		"--style", "minimal",
+		"--header", language.T("selector.list.header"),
+		"--color", "header:-1",
+		// "--info", "inline-right",
 		"--margin", "11%,6.5%",
 		"--highlight-line",
 		"--preview", "bat --style=plain --color=always --wrap=never {}",
@@ -160,7 +162,7 @@ func SelectFile(sketchDir, fzfSort string) string {
 
 	selected := FzfSelect(input, fzfArgs, sketchDir, nil)
 
-	if selected == "" || strings.TrimSpace(selected) == back {
+	if selected == "" {
 		return ""
 	}
 
@@ -192,13 +194,15 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 	lines := strings.Split(strings.TrimSpace(string(out)), "\n")
 	sortFiles(sketchDir, lines, fzfSort)
 
-	back := language.T("selector.back")
-	input := back + "\n" + strings.Join(lines, "\n")
+	input := strings.Join(lines, "\n")
 
 	fzfArgs := []string{
 		"--multi",
 		"--layout", "reverse",
 		"--style", "minimal",
+		"--header", language.T("selector.list.header"),
+		// "--info", "inline-right",
+		"--color", "header:-1",
 		"--margin", "11%,6.5%",
 		"--highlight-line",
 		"--preview", "bat --style=plain --color=always --wrap=never {}",
@@ -219,14 +223,10 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 
 	lines = strings.Split(selected, "\n")
 
-	if len(lines) == 1 && strings.TrimSpace(lines[0]) == back {
-		return nil
-	}
-
 	var paths []string
 	for _, line := range lines {
 		line = strings.TrimSpace(line)
-		if line != "" && line != back {
+		if line != "" {
 			paths = append(paths, filepath.Join(sketchDir, line))
 		}
 	}
@@ -234,8 +234,6 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 }
 
 func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
-	back := language.T("selector.back")
-
 	// 1. fuzzy モード
 	if !isRg {
 		args := []string{
@@ -271,6 +269,9 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 			"--delimiter", ":",
 			"--nth", "3..",
 			"--style", "minimal",
+			"--header", language.T("selector.list.header"),
+			"--color", "header:-1",
+			"--info", "inline-right",
 			"--layout", "reverse",
 			"--margin", "11%,6.5%",
 			"--highlight-line",
@@ -281,10 +282,10 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 			"--no-hscroll",
 		}
 
-		input := back + "\n" + string(out)
+		input := string(out)
 		selected := FzfSelect(input, fzfArgs, sketchDir, nil)
 
-		if selected == "" || strings.TrimSpace(selected) == back {
+		if selected == "" {
 			return "", "", ""
 		}
 
@@ -304,17 +305,16 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 
 	var startBind, changeBind, toggleBind string
 	if runtime.GOOS == "windows" {
-		emptyCmd := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% & %s) || ver > nul`, rgEmpty)
-
-		emptyEsc := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% ^& %s^) ^|^| ver ^> nul`, rgEmpty)
-		queryEsc := fmt.Sprintf(`(echo %%FZF_BACK_LABEL%% ^& %s^) ^|^| ver ^> nul`, rgQuery)
+		emptyCmd := fmt.Sprintf(`(%s) || ver > nul`, rgEmpty)
+		emptyEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgEmpty)
+		queryEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^))`, emptyEsc)
 	} else {
-		emptyCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgEmpty)
-		queryCmd := fmt.Sprintf(`{ printf '%%s\n' "$FZF_BACK_LABEL"; %s; } || true`, rgQuery)
+		emptyCmd := fmt.Sprintf(`{ %s; } || true`, rgEmpty)
+		queryCmd := fmt.Sprintf(`{ %s; } || true`, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
 		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
@@ -325,6 +325,8 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		"--disabled",
 		"--ansi",
 		"--style", "minimal",
+		"--header", language.T("selector.list.header"),
+		"--color", "header:-1",
 		"--prompt", "> ",
 		"--info", "inline-right",
 		"--delimiter", ":",
@@ -347,22 +349,18 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		if runtime.GOOS == "windows" && strings.HasPrefix(e, "SHELL=") {
 			continue
 		}
-		if strings.HasPrefix(e, "FZF_BACK_LABEL=") {
-			continue
-		}
 		fzfEnv = append(fzfEnv, e)
 	}
 	if runtime.GOOS == "windows" {
 		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
 	}
-	fzfEnv = append(fzfEnv, "FZF_BACK_LABEL="+back)
 
 	restoreCP := ensureUTF8Console()
 	defer restoreCP()
 
 	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
 
-	if selected == "" || strings.TrimSpace(selected) == back {
+	if selected == "" {
 		return "", "", ""
 	}
 
@@ -374,8 +372,6 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 }
 
 func SelectByAstGrep(sketchDir string) (string, string, string) {
-	back := language.T("selector.back")
-
 	type pattern struct {
 		kind string
 		pat  string
@@ -483,7 +479,7 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 
 	var (
 		mu    sync.Mutex
-		lines = []string{back}
+		lines []string
 		wg    sync.WaitGroup
 		sem   = make(chan struct{}, runtime.NumCPU())
 		done  atomic.Int32
@@ -561,6 +557,8 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 	fzfArgs := []string{
 		"--ansi",
 		"--style", "minimal",
+		"--header", language.T("selector.list.header"),
+		"--color", "header:-1",
 		"--prompt", "> ",
 		"--info", "inline-right",
 		"--layout", "reverse",
@@ -576,7 +574,7 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 
 	selected := FzfSelect(input, fzfArgs, sketchDir, nil)
 
-	if selected == "" || strings.TrimSpace(selected) == back {
+	if selected == "" {
 		return "", "", ""
 	}
 
@@ -593,10 +591,7 @@ func SelectOutput(cfg config.Config) []struct {
 	Path  string
 	IsDir bool
 } {
-	back := language.T("selector.back")
-
 	var lines []string
-	lines = append(lines, back)
 	lines = append(lines, language.T("output.record"))
 	lines = append(lines, language.T("output.build"))
 	lines = append(lines, language.T("output.sheet"))
@@ -630,16 +625,18 @@ func SelectOutput(cfg config.Config) []struct {
 		"--multi",
 		"--prompt", "> ",
 		"--style", "minimal",
+		"--header", language.T("selector.list.header"),
+		"--color", "header:-1",
+		// "--info", "inline-right",
 		"--layout", "reverse",
 		"--margin", "11%,6.5%",
-		"--info", "inline-right",
 		"--highlight-line",
 		"--bind", "J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
 		"--cycle",
 		"--no-hscroll",
 	}, cfg.SketchDir, nil)
 
-	if strings.TrimSpace(selected) == "" || strings.TrimSpace(selected) == back {
+	if strings.TrimSpace(selected) == "" {
 		return nil
 	}
 
@@ -649,7 +646,7 @@ func SelectOutput(cfg config.Config) []struct {
 	}
 	for line := range strings.SplitSeq(selected, "\n") {
 		line = strings.TrimSpace(line)
-		if line == "" || line == back {
+		if line == "" {
 			continue
 		}
 
@@ -705,6 +702,7 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		"--prompt", "> ",
 		"--layout", "reverse",
 		"--style", "minimal",
+		// "--info", "inline-right",
 		"--margin", "1,7",
 		"--height", "60%",
 		"--border",
@@ -715,5 +713,6 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		"--preview-window", "hidden,border,right,50%",
 		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,enter:abort,esc:abort,ctrl-q:abort",
 		"--header", language.T("selector.list.header"),
+		"--color", "header:-1",
 	}, sketchDir, nil)
 }

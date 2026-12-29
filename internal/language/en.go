@@ -192,8 +192,7 @@ var En = cloneAndOverride(Default, map[string]string{
 	"capture.viewport.error":  "viewport: %v",
 
 	// selector
-	"selector.back":        "back: Back to mode selection",
-	"selector.list.header": "Enter / Esc to return · Ctrl+T to preview",
+	"selector.list.header": "Ctrl+[ · Ctrl+T",
 
 	// build
 	"build.usage":                 "usage: sketch build [options] <file.js|file.mod.js>",
