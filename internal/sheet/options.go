@@ -23,7 +23,7 @@ type sheetOpts struct {
 	fill         string
 }
 
-func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) *sheetOpts {
+func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64, fzfPreviewSize, fzfPreviewLayout string) *sheetOpts {
 	sketchCount := len(sketches)
 
 	opts := &sheetOpts{
@@ -154,7 +154,7 @@ func selectSheetOptions(sketches []string, sketchDir string, defaultPD float64) 
 			continue
 
 		case "list":
-			selector.ShowSketchList(sketches, sketchDir)
+			selector.ShowSketchList(sketches, sketchDir, fzfPreviewSize, fzfPreviewLayout)
 			continue
 
 		case "frames":

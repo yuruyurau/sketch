@@ -40,17 +40,20 @@ type RecordConfig struct {
 }
 
 type Config struct {
-	Server      ServerConfig `json:"server"`
-	Record      RecordConfig `json:"record"`
-	SketchDir   string       `json:"sketchDir"`
-	OutDir      string       `json:"outDir"`
-	Editor      string       `json:"editor"`
-	P5Version   string       `json:"p5Version"`
-	P5Source    string       `json:"p5Source"`
-	P5LocalPath string       `json:"p5LocalPath"`
-	Lang        string       `json:"lang"`
-	FzfSort     string       `json:"fzfSort"`
-	Filer       string       `json:"filer"`
+	Server             ServerConfig `json:"server"`
+	Record             RecordConfig `json:"record"`
+	SketchDir          string       `json:"sketchDir"`
+	OutDir             string       `json:"outDir"`
+	Editor             string       `json:"editor"`
+	P5Version          string       `json:"p5Version"`
+	P5Source           string       `json:"p5Source"`
+	P5LocalPath        string       `json:"p5LocalPath"`
+	Lang               string       `json:"lang"`
+	FzfSort            string       `json:"fzfSort"`
+	FzfPreviewLayout   string       `json:"fzfPreviewLayout"`
+	FzfPreviewSizeFile string       `json:"fzfPreviewSizeFile"`
+	FzfPreviewSizeText string       `json:"fzfPreviewSizeText"`
+	Filer              string       `json:"filer"`
 }
 
 func ExpandPath(p string) string {
@@ -115,6 +118,15 @@ func LoadConfig() Config {
 	}
 	if cfg.Editor == "" {
 		cfg.Editor = "nvim"
+	}
+	if cfg.FzfPreviewLayout == "" {
+		cfg.FzfPreviewLayout = "hidden"
+	}
+	if cfg.FzfPreviewSizeFile == "" {
+		cfg.FzfPreviewSizeFile = "70%"
+	}
+	if cfg.FzfPreviewSizeText == "" {
+		cfg.FzfPreviewSizeText = "50%"
 	}
 
 	cfg.SketchDir = ExpandPath(cfg.SketchDir)

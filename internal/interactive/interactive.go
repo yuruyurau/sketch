@@ -206,7 +206,7 @@ func RunInteractive(cfg config.Config) {
 
 		case "file":
 			for {
-				path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort)
+				path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort, cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout)
 				if path == "" {
 					break
 				}
@@ -216,7 +216,7 @@ func RunInteractive(cfg config.Config) {
 
 		case "fuzzy", "rg":
 			for {
-				path, line, col := selector.SelectByContent(cfg.SketchDir, mode == "rg")
+				path, line, col := selector.SelectByContent(cfg.SketchDir, mode == "rg", cfg.FzfPreviewSizeText, cfg.FzfPreviewLayout)
 				if path == "" {
 					break
 				}
@@ -226,7 +226,7 @@ func RunInteractive(cfg config.Config) {
 
 		case "ast":
 			for {
-				path, line, col := selector.SelectByAstGrep(cfg.SketchDir)
+				path, line, col := selector.SelectByAstGrep(cfg.SketchDir, cfg.FzfPreviewSizeText, cfg.FzfPreviewLayout)
 				if path == "" {
 					break
 				}
@@ -235,11 +235,14 @@ func RunInteractive(cfg config.Config) {
 			continue
 
 		case "record":
-			sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort)
+			sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort, cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout)
 			if len(sketches) == 0 {
 				continue
 			}
-			rec, p5Version, p5Source := SelectRecordOptions(sketches, cfg.SketchDir, cfg.Record, cfg.P5Version, cfg.P5Source)
+			rec, p5Version, p5Source := SelectRecordOptions(
+				sketches, cfg.SketchDir, cfg.Record, cfg.P5Version, cfg.P5Source,
+				cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout,
+			)
 			if rec == nil {
 				continue
 			}
@@ -249,7 +252,7 @@ func RunInteractive(cfg config.Config) {
 			continue
 
 		case "build":
-			path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort)
+			path := selector.SelectFile(cfg.SketchDir, cfg.FzfSort, cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout)
 			if path == "" {
 				continue
 			}
@@ -442,7 +445,7 @@ func resolveP5Display(cfg config.Config) string {
 	}
 }
 
-func SelectRecordOptions(sketches []string, sketchDir string, base config.RecordConfig, p5Version, p5Source string) (*config.RecordConfig, string, string) {
+func SelectRecordOptions(sketches []string, sketchDir string, base config.RecordConfig, p5Version, p5Source, fzfPreviewSize, fzfPreviewLayout string) (*config.RecordConfig, string, string) {
 	rec := base
 
 	hasShader := false
@@ -535,7 +538,7 @@ func SelectRecordOptions(sketches []string, sketchDir string, base config.Record
 		case "sketch":
 			continue
 		case "list":
-			selector.ShowSketchList(sketches, sketchDir)
+			selector.ShowSketchList(sketches, sketchDir, fzfPreviewSize, fzfPreviewLayout)
 			continue
 		case "fps":
 			if v := selector.Prompt(language.T("record.prompt.fps", rec.FPS)); v != "" {

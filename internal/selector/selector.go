@@ -116,7 +116,40 @@ func fileMtime(dir, rel string) time.Time {
 	return info.ModTime()
 }
 
-func SelectFile(sketchDir, fzfSort string) string {
+func buildPreview(layout, size, extra string) (string, string) {
+	suffix := size
+	if extra != "" {
+		suffix += "," + extra
+	}
+
+	base := fmt.Sprintf("right,%[1]s|down,%[1]s|up,%[1]s|left,%[1]s", suffix)
+	if before, after, found := strings.Cut(base, layout+","+suffix); found {
+		before = strings.Trim(before, "|")
+		after = strings.Trim(after, "|")
+
+		var parts []string
+		if after != "" {
+			parts = append(parts, after)
+		}
+		if before != "" {
+			parts = append(parts, before)
+		}
+		parts = append(parts, layout+","+suffix)
+		base = strings.Join(parts, "|")
+	}
+
+	return "border," + layout + "," + suffix, "ctrl-l:change-preview-window(" + base + ")"
+}
+
+func previewFile(layout, size string) (string, string) {
+	return buildPreview(layout, size, "")
+}
+
+func previewText(layout, size, extra string) (string, string) {
+	return buildPreview(layout, size, extra)
+}
+
+func SelectFile(sketchDir, fzfSort, fzfPreviewSize, fzfPreviewLayout string) string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
@@ -143,17 +176,26 @@ func SelectFile(sketchDir, fzfSort string) string {
 
 	input := strings.Join(lines, "\n")
 
+	window, cycle := previewFile(fzfPreviewLayout, fzfPreviewSize)
+
 	fzfArgs := []string{
 		"--layout", "reverse",
 		"--style", "minimal",
-		"--header", language.T("selector.list.header"),
-		"--color", "header:-1",
-		// "--info", "inline-right",
-		"--margin", "11%,6.5%",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "header:-1,pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
+		"--margin", "4%,3%",
 		"--highlight-line",
-		"--preview", "bat --style=plain --color=always --wrap=never {}",
-		"--preview-window", "hidden,border,right,50%",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+		"--preview", "bat -n --style=plain --color=always --wrap=never {}",
+		// "--preview-window", "border,hidden,70%",
+		"--preview-window", window,
+		"--preview-label", " Preview ",
+		// "--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept,ctrl-l:change-preview-window(right,70%|down,70%|up,70%|left,70%|)",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
 		"--cycle",
 	}
 	if fzfSort != "" {
@@ -169,7 +211,7 @@ func SelectFile(sketchDir, fzfSort string) string {
 	return filepath.Join(sketchDir, selected)
 }
 
-func SelectFiles(sketchDir, fzfSort string) []string {
+func SelectFiles(sketchDir, fzfSort, fzfPreviewSize, fzfPreviewLayout string) []string {
 	args := []string{
 		"--type", "f",
 		"--extension", "js",
@@ -196,20 +238,27 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 
 	input := strings.Join(lines, "\n")
 
+	window, cycle := previewFile(fzfPreviewLayout, fzfPreviewSize)
+
 	fzfArgs := []string{
 		"--multi",
 		"--layout", "reverse",
 		"--style", "minimal",
-		"--header", language.T("selector.list.header"),
-		// "--info", "inline-right",
-		"--color", "header:-1",
-		"--margin", "11%,6.5%",
-		"--highlight-line",
-		"--preview", "bat --style=plain --color=always --wrap=never {}",
-		"--preview-window", "hidden,border,right,50%",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
-		"--cycle",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\ntab   : toggle next\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "header:-1,pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
 		"--prompt", "> ",
+		// "--marker", "<",
+		"--margin", "4%,3%",
+		"--highlight-line",
+		"--preview", "bat -n --style=plain --color=always --wrap=never {}",
+		"--preview-window", window,
+		"--preview-label", " Preview ",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all," + cycle,
+		"--cycle",
 	}
 	if fzfSort != "" {
 		fzfArgs = append(fzfArgs, "--no-sort", "--tiebreak", "index")
@@ -233,7 +282,7 @@ func SelectFiles(sketchDir, fzfSort string) []string {
 	return paths
 }
 
-func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
+func SelectByContent(sketchDir string, isRg bool, fzfPreviewSize, fzfPreviewLayout string) (string, string, string) {
 	// 1. fuzzy モード
 	if !isRg {
 		args := []string{
@@ -265,19 +314,26 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 			return "", "", ""
 		}
 
+		window, cycle := previewText(fzfPreviewLayout, fzfPreviewSize, "+{2}+3/3")
+
 		fzfArgs := []string{
 			"--delimiter", ":",
 			"--nth", "3..",
-			"--style", "minimal",
-			"--header", language.T("selector.list.header"),
-			"--color", "header:-1",
-			"--info", "inline-right",
 			"--layout", "reverse",
-			"--margin", "11%,6.5%",
+			"--style", "minimal",
+			"--header", "< ? for help",
+			"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+			"--bind", ".:change-header(< ? for help)+put(.)",
+			"--color", "header:-1,pointer:-1,info:-1,border:-1",
+			"--info", "inline-right",
+			"--pointer", ">",
+			"--prompt", "> ",
+			"--margin", "4%,3%",
 			"--highlight-line",
-			"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
-			"--preview-window", "hidden,border,right,50%,+{2}+3/3",
-			"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+			"--preview", "bat -n --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
+			"--preview-window", window,
+			"--preview-label", " Preview ",
+			"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
 			"--cycle",
 			"--no-hscroll",
 		}
@@ -321,25 +377,31 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )'; fi`, emptyCmd)
 	}
 
+	window, cycle := previewText(fzfPreviewLayout, fzfPreviewSize, "+{2}+3/3")
+
 	fzfArgs := []string{
-		"--disabled",
-		"--ansi",
-		"--style", "minimal",
-		"--header", language.T("selector.list.header"),
-		"--color", "header:-1",
-		"--prompt", "> ",
-		"--info", "inline-right",
 		"--delimiter", ":",
 		"--nth", "4..",
+		"--disabled",
+		"--ansi",
 		"--layout", "reverse",
-		"--margin", "11%,6.5%",
+		"--style", "minimal",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "header:-1,pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
+		"--margin", "4%,3%",
 		"--highlight-line",
-		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
-		"--preview-window", "hidden,border-none,right,50%,+{2}+3/3",
+		"--preview", "bat -n --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
+		"--preview-window", window,
+		"--preview-label", " Preview ",
 		"--bind", startBind,
 		"--bind", changeBind,
 		"--bind", toggleBind,
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
 		"--cycle",
 		"--no-hscroll",
 	}
@@ -371,7 +433,7 @@ func SelectByContent(sketchDir string, isRg bool) (string, string, string) {
 	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
 }
 
-func SelectByAstGrep(sketchDir string) (string, string, string) {
+func SelectByAstGrep(sketchDir, fzfPreviewSize, fzfPreviewLayout string) (string, string, string) {
 	type pattern struct {
 		kind string
 		pat  string
@@ -554,20 +616,26 @@ func SelectByAstGrep(sketchDir string) (string, string, string) {
 
 	input := strings.Join(lines, "\n")
 
+	window, cycle := previewText(fzfPreviewLayout, fzfPreviewSize, "+{3}+3/3")
+
 	fzfArgs := []string{
-		"--ansi",
-		"--style", "minimal",
-		"--header", language.T("selector.list.header"),
-		"--color", "header:-1",
-		"--prompt", "> ",
-		"--info", "inline-right",
-		"--layout", "reverse",
-		"--margin", "11%,6.5%",
-		"--highlight-line",
 		"--delimiter", ":",
-		"--preview", "bat --style=plain --color=always --wrap=never --highlight-line {3} -- {2}",
-		"--preview-window", "hidden,border-none,right,50%,+{3}+3/3",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept",
+		"--ansi",
+		"--layout", "reverse",
+		"--style", "minimal",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "header:-1,pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
+		"--margin", "4%,3%",
+		"--highlight-line",
+		"--preview", "bat -n --style=plain --color=always --wrap=never --highlight-line {3} -- {2}",
+		"--preview-window", window,
+		"--preview-label", " Preview ",
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
 		"--cycle",
 		"--no-hscroll",
 	}
@@ -623,12 +691,15 @@ func SelectOutput(cfg config.Config) []struct {
 
 	selected := FzfSelect(strings.Join(lines, "\n"), []string{
 		"--multi",
-		"--prompt", "> ",
-		"--style", "minimal",
-		"--header", language.T("selector.list.header"),
-		"--color", "header:-1",
-		// "--info", "inline-right",
 		"--layout", "reverse",
+		"--style", "minimal",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\ntab   : toggle next\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
 		"--margin", "11%,6.5%",
 		"--highlight-line",
 		"--bind", "J:preview-down,K:preview-up,ctrl-q:abort,ctrl-a:select-all,ctrl-d:deselect-all",
@@ -687,7 +758,7 @@ func SelectOutput(cfg config.Config) []struct {
 	return items
 }
 
-func ShowSketchList(sketches []string, sketchDir string) {
+func ShowSketchList(sketches []string, sketchDir, fzfPreviewSize, fzfPreviewLayout string) {
 	var buf strings.Builder
 	for _, s := range sketches {
 		rel, err := filepath.Rel(sketchDir, s)
@@ -698,21 +769,26 @@ func ShowSketchList(sketches []string, sketchDir string) {
 		buf.WriteByte('\n')
 	}
 
+	window, cycle := previewFile(fzfPreviewLayout, fzfPreviewSize)
+
 	_ = FzfSelect(buf.String(), []string{
-		"--prompt", "> ",
+		"--no-multi",
 		"--layout", "reverse",
 		"--style", "minimal",
-		// "--info", "inline-right",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nenter  : back\nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "pointer:-1,info:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
 		"--margin", "1,7",
 		"--height", "60%",
 		"--border",
 		"--border-label", "**sketch**",
 		"--border-label-pos", "-3",
-		"--no-multi",
 		"--preview", "bat --style=plain --color=always --wrap=never {}",
-		"--preview-window", "hidden,border,right,50%",
-		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,enter:abort,esc:abort,ctrl-q:abort",
-		"--header", language.T("selector.list.header"),
-		"--color", "header:-1",
+		"--preview-window", window,
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,enter:abort,esc:abort,ctrl-q:abort," + cycle,
 	}, sketchDir, nil)
 }

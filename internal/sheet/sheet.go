@@ -22,12 +22,12 @@ func SheetInteractive(cfg config.Config) {
 	}
 
 	for {
-		sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort)
+		sketches := selector.SelectFiles(cfg.SketchDir, cfg.FzfSort, cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout)
 		if len(sketches) == 0 {
 			return
 		}
 
-		opts := selectSheetOptions(sketches, cfg.SketchDir, cfg.Record.PixelDensity)
+		opts := selectSheetOptions(sketches, cfg.SketchDir, cfg.Record.PixelDensity, cfg.FzfPreviewSizeFile, cfg.FzfPreviewLayout)
 		if opts == nil {
 			continue
 		}
