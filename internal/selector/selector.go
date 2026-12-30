@@ -357,23 +357,24 @@ func SelectByContent(sketchDir string, isRg bool, fzfPreviewSize, fzfPreviewLayo
 	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --type-add sketch:*.{js,frag,vert} --type sketch --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore" --glob "!.gitignore" --glob "!**/.gitignore"`
 
 	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
-	rgQuery := fmt.Sprintf(`rg --vimgrep %s %s -- {q}`, colorOpts, baseOpts)
+	rgPrefix := fmt.Sprintf(`rg --vimgrep %s %s --`, colorOpts, baseOpts)
 
 	var startBind, changeBind, toggleBind string
 	if runtime.GOOS == "windows" {
 		emptyCmd := fmt.Sprintf(`(%s) || ver > nul`, rgEmpty)
 		emptyEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgEmpty)
-		queryEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgQuery)
 
 		startBind = "start:reload:" + emptyCmd
-		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
+		changeBind = fmt.Sprintf(`change:reload:%s {q} || ver > nul`, rgPrefix)
+
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if "%%FZF_PROMPT%%"=="fuzzy> " (echo disable-search+clear-query+change-prompt(^> ^)+rebind(change^)+reload:%s) else (echo unbind(change^)+enable-search+clear-query+change-prompt(fuzzy^> ^))`, emptyEsc)
 	} else {
 		emptyCmd := fmt.Sprintf(`{ %s; } || true`, rgEmpty)
-		queryCmd := fmt.Sprintf(`{ %s; } || true`, rgQuery)
+		queryCmd := fmt.Sprintf(`{ %s {q}; } || true`, rgPrefix)
 
 		startBind = "start:reload:" + emptyCmd
-		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
+		changeBind = "change:reload:" + queryCmd
+
 		toggleBind = fmt.Sprintf(`ctrl-g:transform:if [ "$FZF_PROMPT" = "fuzzy> " ]; then echo 'disable-search+clear-query+change-prompt(> )+rebind(change)+reload:%s'; else echo 'unbind(change)+enable-search+clear-query+change-prompt(fuzzy> )'; fi`, emptyCmd)
 	}
 
