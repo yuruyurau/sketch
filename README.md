@@ -228,6 +228,7 @@ Examples for editors and file managers:
 - `rg` uses live `ripgrep` search (`--smart-case`). Jumps to the matching line and column.
 - If `.gitignore` (or `.ignore`) exists, it is respected for exclusion (effective even outside a Git repository).
 - `file` sorting can be controlled with `fzfSort` in config (`mtime+` / `mtime-` / `name+` / `name-`). Unset, `""`, or `"default"` keeps the original order.
+- Preview layout and size can be controlled with `fzfPreviewLayout`, `fzfPreviewSizeFile`, and `fzfPreviewSizeText` in config.
 
 ### fzf Search Syntax
 
@@ -274,8 +275,11 @@ See [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE
 | `Ctrl+Q`                         | Exit program                                                            |
 | `Ctrl+T`                         | Toggle preview (file / fuzzy / rg)                                      |
 | `Shift+J` / `Shift+K`            | Scroll preview (file / fuzzy / rg)                                      |
+| `Ctrl+L`                         | Cycle preview layout (right / down / up / left)                         |
 | `Tab` / `Shift+Tab`              | Confirm (file / fuzzy / rg / build) / Toggle selection (record / sheet) |
 | `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all (record / sheet)                              |
+| `?`                              | Show keybinding help (header)                                           |
+| `.`                              | Reset help header                                                       |
 
 ### Architecture
 

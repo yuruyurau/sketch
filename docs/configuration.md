@@ -48,6 +48,9 @@ To use a local file:
   "p5Source": "auto",
   "p5LocalPath": "~/.config/sketch/p5.min.js",
   "fzfSort": "default",
+  "fzfPreviewLayout": "hidden",
+  "fzfPreviewSizeFile": "70%",
+  "fzfPreviewSizeText": "50%",
   "filer": "",
   "server": {
     "port": 5173,
@@ -84,17 +87,20 @@ To use a local file:
 
 ### Basic Settings
 
-| Key           | Description                                                                                                                                                                                        | Example / Default              |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `editor`      | Editor to use                                                                                                                                                                                      | `nvim` (default)               |
-| `p5Version`   | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x)                                                                                                                                        | `"2"`                          |
-| `p5Source`    | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`                                                                                                                                                  | `"auto"`                       |
-| `p5LocalPath` | Path to the local p5.js                                                                                                                                                                            | `"~/.config/sketch/p5.min.js"` |
-| `sketchDir`   | Directory for sketches                                                                                                                                                                             | `"~/Documents/sketches"`       |
-| `outDir`      | Output directory for recordings                                                                                                                                                                    | `sketchDir/record` if omitted  |
-| `lang`        | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                                                                                | unset (Default)                |
-| `fzfSort`     | Sort order for file search<br>`mtime-` (newest first) / `mtime+` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order                                                         | `"default"`                    |
-| `filer`       | File manager used to open folders<br>Empty or `"default"` uses the system default<br>Known TUI filers (`yazi`, `ranger`, `spf`, `nnn`, `lf`, `vifm`, `broot`, `mc`) are launched in the foreground | `""` (system default)          |
+| Key                  | Description                                                                                                                                                                                        | Example / Default              |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `editor`             | Editor to use                                                                                                                                                                                      | `nvim` (default)               |
+| `p5Version`          | p5.js version on the CDN<br>`"2"` loads `p5@2` (latest 2.x)                                                                                                                                        | `"2"`                          |
+| `p5Source`           | Source of p5.js<br>`"cdn"` / `"local"` / `"auto"`                                                                                                                                                  | `"auto"`                       |
+| `p5LocalPath`        | Path to the local p5.js                                                                                                                                                                            | `"~/.config/sketch/p5.min.js"` |
+| `sketchDir`          | Directory for sketches                                                                                                                                                                             | `"~/Documents/sketches"`       |
+| `outDir`             | Output directory for recordings                                                                                                                                                                    | `sketchDir/record` if omitted  |
+| `lang`               | UI language<br>`"en"` / `"ja"`<br>unset / empty / other → Default (from default.go)                                                                                                                | unset (Default)                |
+| `fzfSort`            | Sort order for file search<br>`mtime-` (newest first) / `mtime+` / `name+` / `name-`<br>unset / `""` / `"default"` keeps original fd order                                                         | `"default"`                    |
+| `fzfPreviewLayout`   | Initial preview layout<br>`"hidden"` / `"right"` / `"down"` / `"up"` / `"left"`<br>`Ctrl+L` cycles from the current position                                                                       | `"hidden"`                     |
+| `fzfPreviewSizeFile` | Preview size for file selectors (`file` / `record` / `sheet` / list)                                                                                                                               | `"70%"`                        |
+| `fzfPreviewSizeText` | Preview size for content search (`fuzzy` / `rg` / `ast`)                                                                                                                                           | `"50%"`                        |
+| `filer`              | File manager used to open folders<br>Empty or `"default"` uses the system default<br>Known TUI filers (`yazi`, `ranger`, `spf`, `nnn`, `lf`, `vifm`, `broot`, `mc`) are launched in the foreground | `""` (system default)          |
 
 ### Server Settings (`server`)
 

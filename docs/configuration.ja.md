@@ -48,6 +48,9 @@ Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sk
   "p5Source": "auto",
   "p5LocalPath": "~/.config/sketch/p5.min.js",
   "fzfSort": "default",
+  "fzfPreviewLayout": "hidden",
+  "fzfPreviewSizeFile": "70%",
+  "fzfPreviewSizeText": "50%",
   "filer": "",
   "server": {
     "port": 5173,
@@ -84,17 +87,20 @@ Windows の場合、`~/.config/sketch/config.json` は `%USERPROFILE%\.config\sk
 
 ### 基本設定
 
-| キー          | 説明                                                                                                                                                                                   | 例 / デフォルト                |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| `editor`      | 使用するエディタ                                                                                                                                                                       | `nvim`（デフォルト）           |
-| `p5Version`   | CDN で使う p5.js のバージョン<br>`"2"` で `p5@2`（2.x 系最新）                                                                                                                         | `"2"`                          |
-| `p5Source`    | p5.js の読み込み元<br>`"cdn"` / `"local"` / `"auto"`                                                                                                                                   | `"auto"`                       |
-| `p5LocalPath` | ローカルの p5.js のパス                                                                                                                                                                | `"~/.config/sketch/p5.min.js"` |
-| `sketchDir`   | スケッチを保存するディレクトリ                                                                                                                                                         | `"~/Documents/sketches"`       |
-| `outDir`      | 録画ファイルの出力先                                                                                                                                                                   | 未指定時は `sketchDir/record`  |
-| `lang`        | UI の言語<br>`"en"` / `"ja"`<br>未指定 / 空 / その他 → Default（default.go）                                                                                                           | 未指定（Default）              |
-| `fzfSort`     | file 検索の並び順<br>`mtime-`（新しい順） / `mtime+` / `name+` / `name-`<br>未指定 / `""` / `"default"` は fd の出力順                                                                 | `"default"`                    |
-| `filer`       | フォルダを開くときに使うファイラ<br>空または `"default"` はシステムのデフォルト<br>既知のTUIファイラ（`yazi` / `ranger` / `spf` / `nnn` / `lf` / `vifm` / `broot` / `mc`）は前面で起動 | `""`（システムデフォルト）     |
+| キー                 | 説明                                                                                                                                                                                   | 例 / デフォルト                |
+| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| `editor`             | 使用するエディタ                                                                                                                                                                       | `nvim`（デフォルト）           |
+| `p5Version`          | CDN で使う p5.js のバージョン<br>`"2"` で `p5@2`（2.x 系最新）                                                                                                                         | `"2"`                          |
+| `p5Source`           | p5.js の読み込み元<br>`"cdn"` / `"local"` / `"auto"`                                                                                                                                   | `"auto"`                       |
+| `p5LocalPath`        | ローカルの p5.js のパス                                                                                                                                                                | `"~/.config/sketch/p5.min.js"` |
+| `sketchDir`          | スケッチを保存するディレクトリ                                                                                                                                                         | `"~/Documents/sketches"`       |
+| `outDir`             | 録画ファイルの出力先                                                                                                                                                                   | 未指定時は `sketchDir/record`  |
+| `lang`               | UI の言語<br>`"en"` / `"ja"`<br>未指定 / 空 / その他 → Default（default.go）                                                                                                           | 未指定（Default）              |
+| `fzfSort`            | file 検索の並び順<br>`mtime-`（新しい順） / `mtime+` / `name+` / `name-`<br>未指定 / `""` / `"default"` は fd の出力順                                                                 | `"default"`                    |
+| `fzfPreviewLayout`   | プレビューの初期レイアウト<br>`"hidden"` / `"right"` / `"down"` / `"up"` / `"left"`<br>`Ctrl+L` で現在位置から切り替え                                                                 | `"hidden"`                     |
+| `fzfPreviewSizeFile` | ファイル選択系（`file` / `record` / `sheet` / list）のプレビューサイズ                                                                                                                 | `"70%"`                        |
+| `fzfPreviewSizeText` | 内容検索系（`fuzzy` / `rg` / `ast`）のプレビューサイズ                                                                                                                                 | `"50%"`                        |
+| `filer`              | フォルダを開くときに使うファイラ<br>空または `"default"` はシステムのデフォルト<br>既知のTUIファイラ（`yazi` / `ranger` / `spf` / `nnn` / `lf` / `vifm` / `broot` / `mc`）は前面で起動 | `""`（システムデフォルト）     |
 
 ### サーバー設定 (`server`)
 

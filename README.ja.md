@@ -229,6 +229,7 @@ sketch -q
 - `rg` は `ripgrep` によるリアルタイム検索です（`--smart-case`）。マッチした行と列にジャンプします。
 - `.gitignore`（または `.ignore`）がある場合は除外に使われます（Git リポジトリ外でも有効）。
 - `file` の並び順は config の `fzfSort` で指定できます（`mtime+` / `mtime-` / `name+` / `name-`）。未指定 / `""` / `"default"` は従来通りです。
+- プレビューのレイアウトとサイズは config の `fzfPreviewLayout` / `fzfPreviewSizeFile` / `fzfPreviewSizeText` で指定できます。
 
 ### fzf の検索構文
 
@@ -275,8 +276,11 @@ fzf はデフォルトで拡張検索モードです。スペース区切りは 
 | `Ctrl+Q`                             | プログラム終了                                                       |
 | `Ctrl+T`                             | プレビューの表示/非表示（file / fuzzy / rg）                         |
 | `Shift+J` / `Shift+K`                | プレビューをスクロール（file / fuzzy / rg）                          |
+| `Ctrl+L`                             | プレビューレイアウトを切り替え（right / down / up / left）           |
 | `Tab` / `Shift+Tab`                  | 決定（file / fuzzy / rg / build） / 選択の切り替え（record / sheet） |
 | `Ctrl+A` / `Ctrl+D`                  | 全選択 / 全解除（record / sheet）                                    |
+| `?`                                  | キー操作のヘルプを表示（ヘッダー）                                   |
+| `.`                                  | ヘルプヘッダーを元に戻す                                             |
 
 ### Architecture
 
