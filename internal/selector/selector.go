@@ -599,8 +599,11 @@ func SelectByAstGrep(sketchDir, fzfPreviewSize, fzfPreviewLayout string) (string
 						display = display[:47] + "..."
 					}
 				}
+				display = strings.Join(strings.Fields(display), " ")
 
-				local = append(local, fmt.Sprintf("[%s] %-34s :%s:%d", p.kind, display, m.File, m.Range.Start.Line+1))
+				lineNum := m.Range.Start.Line + 1
+				// local = append(local, fmt.Sprintf("[%s] %-34s\t%s\t%d", p.kind, display, m.File, lineNum))
+				local = append(local, fmt.Sprintf("[%s] %-34s\t%-17s\t%d", p.kind, display, m.File, lineNum))
 			}
 
 			mu.Lock()
@@ -619,7 +622,8 @@ func SelectByAstGrep(sketchDir, fzfPreviewSize, fzfPreviewLayout string) (string
 	window, cycle := previewText(fzfPreviewLayout, fzfPreviewSize, "+{3}+3/3")
 
 	fzfArgs := []string{
-		"--delimiter", ":",
+		"--delimiter", "\t",
+		"--tabstop", "1",
 		"--ansi",
 		"--layout", "reverse",
 		"--style", "minimal",
@@ -646,11 +650,10 @@ func SelectByAstGrep(sketchDir, fzfPreviewSize, fzfPreviewLayout string) (string
 		return "", "", ""
 	}
 
-	parts := strings.SplitN(selected, ":", 3)
+	parts := strings.SplitN(selected, "\t", 3)
 	if len(parts) < 3 {
 		return "", "", ""
 	}
-
 	file := strings.TrimSpace(parts[1])
 	return filepath.Join(sketchDir, file), parts[2], "1"
 }
