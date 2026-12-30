@@ -667,25 +667,60 @@ func SelectOutput(cfg config.Config) []struct {
 	buildDir := filepath.Join(cfg.SketchDir, "dist")
 	sheetDir := filepath.Join(cfg.SketchDir, "sheet")
 
+	sortNames := func(dir string, names []string) {
+		sort.SliceStable(names, func(i, j int) bool {
+			a, b := names[i], names[j]
+			switch cfg.FzfSort {
+			case "mtime+":
+				return fileMtime(dir, a).Before(fileMtime(dir, b))
+			case "mtime-":
+				return fileMtime(dir, a).After(fileMtime(dir, b))
+			case "name+":
+				return a < b
+			case "name-":
+				return a > b
+			default:
+				return a < b
+			}
+		})
+	}
+
 	if files, err := os.ReadDir(cfg.OutDir); err == nil {
+		var names []string
 		for _, f := range files {
 			if !f.IsDir() {
-				lines = append(lines, "record/"+f.Name())
+				names = append(names, f.Name())
 			}
 		}
+		sortNames(cfg.OutDir, names)
+		for _, name := range names {
+			lines = append(lines, "record/"+name)
+		}
 	}
+
 	if files, err := os.ReadDir(buildDir); err == nil {
+		var names []string
 		for _, f := range files {
 			if !f.IsDir() {
-				lines = append(lines, "build/"+f.Name())
+				names = append(names, f.Name())
 			}
 		}
+		sortNames(buildDir, names)
+		for _, name := range names {
+			lines = append(lines, "build/"+name)
+		}
 	}
+
 	if files, err := os.ReadDir(sheetDir); err == nil {
+		var names []string
 		for _, f := range files {
 			if !f.IsDir() {
-				lines = append(lines, "sheet/"+f.Name())
+				names = append(names, f.Name())
 			}
+		}
+		sortNames(sheetDir, names)
+		for _, name := range names {
+			lines = append(lines, "sheet/"+name)
 		}
 	}
 
