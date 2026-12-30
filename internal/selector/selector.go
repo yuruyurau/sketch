@@ -319,6 +319,7 @@ func SelectByContent(sketchDir string, isRg bool, fzfPreviewSize, fzfPreviewLayo
 		fzfArgs := []string{
 			"--delimiter", ":",
 			"--nth", "3..",
+			"--freeze-left", "2",
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--header", "< ? for help",
@@ -335,7 +336,6 @@ func SelectByContent(sketchDir string, isRg bool, fzfPreviewSize, fzfPreviewLayo
 			"--preview-label", " Preview ",
 			"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
 			"--cycle",
-			"--no-hscroll",
 		}
 
 		input := string(out)
