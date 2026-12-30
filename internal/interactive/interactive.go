@@ -30,6 +30,7 @@ func RunInteractive(cfg config.Config) {
 			language.T("mode.today"),
 			language.T("mode.fuzzy"),
 			language.T("mode.rg"),
+			language.T("mode.hybrid"),
 			language.T("mode.ast"),
 			language.T("mode.file"),
 			language.T("mode.add"),
@@ -46,7 +47,7 @@ func RunInteractive(cfg config.Config) {
 			"--layout", "reverse",
 			"--style", "minimal",
 			"--margin", "2,7",
-			"--height", "20",
+			"--height", "21",
 			"--border",
 			"--border-label", "**sketch**",
 			"--border-label-pos", "-3",
@@ -217,6 +218,16 @@ func RunInteractive(cfg config.Config) {
 		case "fuzzy", "rg":
 			for {
 				path, line, col := selector.SelectByContent(cfg.SketchDir, mode == "rg", cfg.FzfPreviewSizeText, cfg.FzfPreviewLayout)
+				if path == "" {
+					break
+				}
+				editor.StartServerAndEdit(cfg, path, line, col)
+			}
+			continue
+
+		case "hybrid":
+			for {
+				path, line, col := selector.SelectByHybrid(cfg.SketchDir, cfg.FzfPreviewSizeText, cfg.FzfPreviewLayout)
 				if path == "" {
 					break
 				}

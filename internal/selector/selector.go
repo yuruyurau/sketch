@@ -433,6 +433,82 @@ func SelectByContent(sketchDir string, isRg bool, fzfPreviewSize, fzfPreviewLayo
 	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
 }
 
+func SelectByHybrid(sketchDir string, fzfPreviewSize, fzfPreviewLayout string) (string, string, string) {
+	colorOpts := "--color=never"
+	baseOpts := `--path-separator / --smart-case --hidden --follow --no-require-git --max-columns=300 --max-columns-preview --type-add sketch:*.{js,frag,vert} --type sketch --glob "!.git/**" --glob "!.ignore" --glob "!**/.ignore" --glob "!.gitignore" --glob "!**/.gitignore"`
+
+	rgEmpty := fmt.Sprintf(`rg --column --line-number --with-filename --no-heading %s %s ""`, colorOpts, baseOpts)
+	rgQuery := fmt.Sprintf(`rg --vimgrep %s %s -- {q}`, colorOpts, baseOpts)
+
+	var startBind, changeBind string
+	if runtime.GOOS == "windows" {
+		emptyCmd := fmt.Sprintf(`(%s) || ver > nul`, rgEmpty)
+		emptyEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgEmpty)
+		queryEsc := fmt.Sprintf(`(%s^) ^|^| ver ^> nul`, rgQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if {q}=="" (echo reload:%s) else (echo reload:%s)`, emptyEsc, queryEsc)
+	} else {
+		emptyCmd := fmt.Sprintf(`{ %s; } || true`, rgEmpty)
+		queryCmd := fmt.Sprintf(`{ %s; } || true`, rgQuery)
+
+		startBind = "start:reload:" + emptyCmd
+		changeBind = fmt.Sprintf(`change:transform:if [ -z {q} ]; then echo 'reload:%s'; else echo 'reload:%s'; fi`, emptyCmd, queryCmd)
+	}
+
+	window, cycle := previewText(fzfPreviewLayout, fzfPreviewSize, "+{2}+3/3")
+
+	fzfArgs := []string{
+		"--delimiter", ":",
+		"--nth", "4..",
+		"--freeze-left", "3",
+		"--layout", "reverse",
+		"--style", "minimal",
+		"--header", "< ? for help",
+		"--bind", "?:change-header( \nctrl+[: back\nctrl+t: preview\nctrl+l: layout\n.     : reset help\n )+put(?)",
+		"--bind", ".:change-header(< ? for help)+put(.)",
+		"--color", "header:-1,pointer:-1,info:-1,border:-1",
+		"--info", "inline-right",
+		"--pointer", ">",
+		"--prompt", "> ",
+		"--margin", "4%,3%",
+		"--highlight-line",
+		"--preview", "bat -n --style=plain --color=always --wrap=never --highlight-line {2} -- {1}",
+		"--preview-window", window,
+		"--preview-label", " Preview ",
+		"--bind", startBind,
+		"--bind", changeBind,
+		"--bind", "ctrl-t:toggle-preview,J:preview-down,K:preview-up,ctrl-q:abort,tab:accept," + cycle,
+		"--cycle",
+	}
+
+	var fzfEnv []string
+	for _, e := range os.Environ() {
+		if runtime.GOOS == "windows" && strings.HasPrefix(e, "SHELL=") {
+			continue
+		}
+		fzfEnv = append(fzfEnv, e)
+	}
+	if runtime.GOOS == "windows" {
+		fzfEnv = append(fzfEnv, "SHELL=cmd.exe")
+	}
+
+	restoreCP := ensureUTF8Console()
+	defer restoreCP()
+
+	selected := FzfSelect("", fzfArgs, sketchDir, fzfEnv)
+
+	if selected == "" {
+		return "", "", ""
+	}
+
+	parts := strings.SplitN(selected, ":", 4)
+	if len(parts) < 3 {
+		return "", "", ""
+	}
+	return filepath.Join(sketchDir, parts[0]), parts[1], parts[2]
+}
+
 func SelectByAstGrep(sketchDir, fzfPreviewSize, fzfPreviewLayout string) (string, string, string) {
 	type pattern struct {
 		kind string
