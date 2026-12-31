@@ -487,7 +487,9 @@ func (s *Server) Watch() {
 				})
 				if ev.Op&(fsnotify.Rename|fsnotify.Remove) != 0 {
 					time.Sleep(10 * time.Millisecond)
-					watcher.Add(ev.Name)
+					if err := watcher.Add(ev.Name); err != nil {
+						fmt.Printf("failed to re-watch %s: %v\n", ev.Name, err)
+					}
 				}
 			}
 		case err, ok := <-watcher.Errors:
