@@ -275,7 +275,7 @@ See [ripgrep User Guide](https://github.com/BurntSushi/ripgrep/blob/master/GUIDE
 | `Ctrl+Q`                         | Exit program                                                            |
 | `Ctrl+T`                         | Toggle preview (file / fuzzy / rg)                                      |
 | `Shift+J` / `Shift+K`            | Scroll preview (file / fuzzy / rg)                                      |
-| `Ctrl+L`                         | Cycle preview layout (right / down / up / left)                         |
+| `Ctrl+L`                         | Cycle preview layout (right / down / up / left / next)                  |
 | `Tab` / `Shift+Tab`              | Confirm (file / fuzzy / rg / build) / Toggle selection (record / sheet) |
 | `Ctrl+A` / `Ctrl+D`              | Select all / Deselect all (record / sheet)                              |
 | `?`                              | Show keybinding help (header)                                           |

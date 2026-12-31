@@ -276,7 +276,7 @@ fzf はデフォルトで拡張検索モードです。スペース区切りは 
 | `Ctrl+Q`                             | プログラム終了                                                       |
 | `Ctrl+T`                             | プレビューの表示/非表示（file / fuzzy / rg）                         |
 | `Shift+J` / `Shift+K`                | プレビューをスクロール（file / fuzzy / rg）                          |
-| `Ctrl+L`                             | プレビューレイアウトを切り替え（right / down / up / left）           |
+| `Ctrl+L`                             | プレビューレイアウトを切り替え（right / down / up / left / next）    |
 | `Tab` / `Shift+Tab`                  | 決定（file / fuzzy / rg / build） / 選択の切り替え（record / sheet） |
 | `Ctrl+A` / `Ctrl+D`                  | 全選択 / 全解除（record / sheet）                                    |
 | `?`                                  | キー操作のヘルプを表示（ヘッダー）                                   |

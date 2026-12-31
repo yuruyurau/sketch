@@ -122,7 +122,7 @@ func buildPreview(layout, size, extra string) (string, string) {
 		suffix += "," + extra
 	}
 
-	base := fmt.Sprintf("right,%[1]s|down,%[1]s|up,%[1]s|left,%[1]s", suffix)
+	base := fmt.Sprintf("right,%[1]s|down,%[1]s|up,%[1]s|left,%[1]s|next,%[1]s", suffix)
 	if before, after, found := strings.Cut(base, layout+","+suffix); found {
 		before = strings.Trim(before, "|")
 		after = strings.Trim(after, "|")
