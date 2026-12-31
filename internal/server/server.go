@@ -454,13 +454,17 @@ func (s *Server) Watch() {
 			continue
 		}
 		if info, err := os.Stat(t); err == nil && info.IsDir() {
-			filepath.Walk(t, func(p string, i os.FileInfo, e error) error {
+			if err := filepath.Walk(t, func(p string, i os.FileInfo, e error) error {
 				if e != nil || !i.IsDir() {
 					return nil
 				}
-				watcher.Add(p)
+				if err := watcher.Add(p); err != nil {
+					fmt.Printf("failed to watch %s: %v\n", p, err)
+				}
 				return nil
-			})
+			}); err != nil {
+				fmt.Printf("walk error: %v\n", err)
+			}
 		}
 	}
 

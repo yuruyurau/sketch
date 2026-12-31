@@ -39,7 +39,9 @@ func EnsureTemplate(path string) {
 		default:
 			tmpl = sketchTemplate
 		}
-		os.WriteFile(path, []byte(tmpl), 0o644)
+		if err := os.WriteFile(path, []byte(tmpl), 0o644); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to write template: %v\n", err)
+		}
 	}
 }
 
