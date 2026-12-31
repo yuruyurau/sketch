@@ -125,6 +125,7 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | today  | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if missing. |
 | fuzzy  | Fuzzy search in sketch contents (jumps to line)                                 |
 | rg     | Ripgrep search in sketch contents (jumps to line and column)                    |
+| hybrid | rg + fzf hybrid search in contents (jumps to line and column)                   |
 | ast    | p5.js structural search with ast-grep (functions, colors, events, etc.)         |
 | file   | Search by filename                                                              |
 | add    | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                     |

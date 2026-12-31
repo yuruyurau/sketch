@@ -125,6 +125,7 @@ https://github.com/user-attachments/assets/37e20539-2a49-4cc4-a0ff-eb6a9a268570
 | today  | 今日のスケッチを開く（`.js` / `.mod.js` / `.frag` / `.vert`。なければ作成） |
 | fuzzy  | スケッチ内容をあいまい検索（行にジャンプ）                                  |
 | rg     | スケッチ内容をripgrep検索（行と列にジャンプ）                               |
+| hybrid | スケッチ内容をrg+fzfハイブリッド検索（行と列にジャンプ）                    |
 | file   | ファイル名で検索                                                            |
 | ast    | p5.js の構造検索（ast-grep。関数・色・イベントなど）                        |
 | add    | 新しいスケッチを作成（`.js` / `.mod.js` / `.frag` / `.vert`）               |
