@@ -82,22 +82,24 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 
 	fetch := func(pathOrURL string, isURL bool) (string, error) {
 		var data []byte
-		var fetchErr error
+		var err error
+
 		if isURL {
-			resp, fetchErr := http.Get(pathOrURL)
-			if fetchErr != nil {
-				return "", fetchErr
+			var resp *http.Response
+			resp, err = http.Get(pathOrURL)
+			if err != nil {
+				return "", err
 			}
 			defer resp.Body.Close()
 			if resp.StatusCode != 200 {
 				return "", fmt.Errorf(language.T("build.bad.status"), resp.Status)
 			}
-			data, fetchErr = io.ReadAll(resp.Body)
+			data, err = io.ReadAll(resp.Body)
 		} else {
-			data, fetchErr = os.ReadFile(pathOrURL)
+			data, err = os.ReadFile(pathOrURL)
 		}
-		if fetchErr != nil {
-			return "", fetchErr
+		if err != nil {
+			return "", err
 		}
 		s := strings.ReplaceAll(string(data), "</script>", "<\\/script>")
 		return s, nil
