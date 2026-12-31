@@ -6,17 +6,19 @@
 
 On launch, select a mode with fzf.
 
-| Mode                      | Description                                                                              |
-| ------------------------- | ---------------------------------------------------------------------------------------- |
-| [today](#today)           | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if it doesn’t exist. |
-| [fuzzy](#fuzzy--rg--file) | Fuzzy search in sketch contents (jumps to line)                                          |
-| [rg](#fuzzy--rg--file)    | Ripgrep search in sketch contents (jumps to line and column)                             |
-| [file](#fuzzy--rg--file)  | Search by filename                                                                       |
-| [add](#add)               | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                              |
-| [record](#record)         | Record a sketch (requires ffmpeg)                                                        |
-| [build](#build)           | Bundle into static HTML (Bun required for `.mod.js`)                                     |
-| [sheet](#sheet)           | Create a contact sheet (requires ImageMagick)                                            |
-| [config](#config)         | Open config.json                                                                         |
+| Mode                               | Description                                                                              |
+| ---------------------------------- | ---------------------------------------------------------------------------------------- |
+| [today](#today)                    | Open today’s sketch (`.js` / `.mod.js` / `.frag` / `.vert`). Create if it doesn’t exist. |
+| [fuzzy](#fuzzy--rg--file)          | Fuzzy search in sketch contents (jumps to line)                                          |
+| [rg](#fuzzy--rg--file)             | Ripgrep search in sketch contents (jumps to line and column)                             |
+| [hybrid](#fuzzy--rg--hybrid--file) | rg + fzf hybrid search in contents (jumps to line and column)                            |
+| [file](#fuzzy--rg--file)           | Search by filename                                                                       |
+| [add](#add)                        | Create a new sketch (`.js` / `.mod.js` / `.frag` / `.vert`)                              |
+| [record](#record)                  | Record a sketch (requires ffmpeg)                                                        |
+| [build](#build)                    | Bundle into static HTML (Bun required for `.mod.js`)                                     |
+| [sheet](#sheet)                    | Create a contact sheet (requires ImageMagick)                                            |
+| [output](#output)                  | Open record / build / sheet outputs (files or folders)                                   |
+| [config](#config)                  | Open config.json                                                                         |
 
 ## Common Behavior
 
@@ -46,18 +48,20 @@ back    : Back to mode selection
 
 See [frag.md](frag.md) and [vert.md](vert.md) for details on shader modes.
 
-## fuzzy / rg / file
+## fuzzy / rg / hybrid / file
 
-| Mode  | Search tool   | Notes                                                   |
-| ----- | ------------- | ------------------------------------------------------- |
-| fuzzy | ripgrep + fzf | Fuzzy search on contents. Jumps to line.                |
-| rg    | live ripgrep  | Live search (`--smart-case`). Jumps to line and column. |
-| file  | fd + fzf      | Search by filename                                      |
+| Mode   | Search tool   | Notes                                                                                                     |
+| ------ | ------------- | --------------------------------------------------------------------------------------------------------- |
+| fuzzy  | ripgrep + fzf | Fuzzy search on contents. Jumps to line.                                                                  |
+| rg     | live ripgrep  | Live search (`--smart-case`). Jumps to line and column.                                                   |
+| hybrid | rg + fzf      | Live rg results then fuzzy-filtered by fzf (content only). Jumps to line and column. Freezes left fields. |
+| file   | fd + fzf      | Search by filename                                                                                        |
 
 - Content search modes open the editor at the matching position
 - The first option is `back:` (select it or press Esc to return to mode selection)
 - Sketches listed in `.ignore` / `.gitignore` are excluded
 - File search order can be set with `fzfSort` in config (`mtime-` = newest first, etc.). Unset / `""` / `"default"` keeps the original `fd` order.
+- In hybrid mode, only the first word of the query is passed to ripgrep as the pattern. A space causes ripgrep to filter on the word before the space, after which fzf applies fuzzy matching to the content of those results.
 
 ## ast
 
