@@ -23,7 +23,9 @@ import (
 )
 
 func RunInteractive(cfg config.Config) {
-	os.MkdirAll(cfg.SketchDir, 0o755)
+	if err := os.MkdirAll(cfg.SketchDir, 0o755); err != nil {
+		log.Fatalf("failed to create sketch directory: %v", err)
+	}
 
 	for {
 		modes := strings.Join([]string{

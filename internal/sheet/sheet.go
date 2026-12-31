@@ -104,7 +104,10 @@ func SheetInteractive(cfg config.Config) {
 		}
 
 		sheetDir := filepath.Join(cfg.SketchDir, "sheet")
-		os.MkdirAll(sheetDir, 0o755)
+		if err := os.MkdirAll(sheetDir, 0o755); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to create sheet dir: %v\n", err)
+			return
+		}
 		out := filepath.Join(sheetDir, "sheet-"+time.Now().Format("20060102_150405")+".png")
 
 		sp := util.NewSpinner("compositing images...")

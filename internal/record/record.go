@@ -112,7 +112,10 @@ func RecordInteractive(cfg config.Config, sketchPath string, rec config.RecordCo
 		os.Exit(1)
 	}
 
-	os.MkdirAll(cfg.OutDir, 0o755)
+	if err := os.MkdirAll(cfg.OutDir, 0o755); err != nil {
+		fmt.Fprintf(os.Stderr, "failed to create output dir: %v\n", err)
+		os.Exit(1)
+	}
 	ext := "webm"
 	if strings.ToLower(rec.Codec) != "vp9" {
 		ext = "mp4"

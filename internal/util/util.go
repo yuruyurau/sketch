@@ -24,7 +24,10 @@ func IsPortInUse(port int) bool {
 
 func EnsureTemplate(path string) {
 	if _, err := os.Stat(path); os.IsNotExist(err) {
-		os.MkdirAll(filepath.Dir(path), 0o755)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			fmt.Fprintf(os.Stderr, "failed to create directory: %v\n", err)
+			return
+		}
 		var tmpl string
 		switch {
 		case strings.HasSuffix(strings.ToLower(path), ".mod.js"):

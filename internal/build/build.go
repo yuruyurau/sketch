@@ -157,16 +157,6 @@ func resolveP5ForBuild(cfg config.Config, outdir string, inline bool) (content, 
 	}
 }
 
-func makeP5Tag(content, src string, inline bool) string {
-	if inline && content != "" {
-		return fmt.Sprintf("<script>%s</script>", content)
-	}
-	if src != "" {
-		return fmt.Sprintf(`<script src="%s"></script>`, src)
-	}
-	return ""
-}
-
 func copyFile(src, dst string) error {
 	in, err := os.Open(src)
 	if err != nil {
